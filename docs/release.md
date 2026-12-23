@@ -1,50 +1,69 @@
 ## Latest Changes
 
-* ⬆️ Bump `ruff-pre-commit` from v0.16.3 to v0.16.4. PR [#891](https://github.com/yezz123/authx/pull/891) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
+## 1.8.0
+
+This release fixes several security problems. Please update, and use Starlette 1.0.1 or newer.
+
+### Breaking Changes
+
+* 🔒 With `JWT_SESSION_TRACKING=True`, every access and refresh token needs a `session_id` claim, and a session store must be set. Before, this setting did nothing. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 An `AuthX` instance with a `login_type` rejects tokens of another login type, and tokens without one. If you set a `login_type` after you issued tokens, those users have to log in again. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 `TokenPayload.extra_dict` contains the custom claims. Before, it was always empty. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* ⬆️ Require Python 3.10 or newer, and update Starlette to 1.0.1 or newer in the lockfiles. No fixed Starlette supports Python 3.9. PR [#914](https://github.com/yezz123/authx/pull/914) by [@yezz123](https://github.com/yezz123).
+* ➖ Remove `pytz` from the dependencies, and use `datetime.timezone` instead. If your app uses `pytz` itself, add it to your own dependencies. PR [#917](https://github.com/yezz123/authx/pull/917) by [@yezz123](https://github.com/yezz123).
 
 ### Features
 
-* :sparkles: Support Python 3.15. PR [#919](https://github.com/yezz123/authx/pull/919) by [@yezz123](https://github.com/yezz123).
+* ✨ Support Python 3.15. PR [#919](https://github.com/yezz123/authx/pull/919) by [@yezz123](https://github.com/yezz123).
 
-### Fixes
+### Security Fixes
 
-* :lock: Check revoked tokens, sessions, login types and custom claims. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
-
-### Refactors
-
-* :heavy_minus_sign: Remove pytz, and install only ready-made packages in the release job. PR [#917](https://github.com/yezz123/authx/pull/917) by [@yezz123](https://github.com/yezz123).
+* 🔒 Do not refresh a revoked token, and do not undo a login or logout with an implicit refresh ([GHSA-rwhm-f8gh-m6wm](https://github.com/yezz123/authx/security/advisories/GHSA-rwhm-f8gh-m6wm)). A refresh now also keeps custom claims and scopes. Thanks to [@SuzumiyaHaruhi719](https://github.com/SuzumiyaHaruhi719) and [@HotWater-015](https://github.com/HotWater-015). PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Reject the tokens of a revoked session, if `JWT_SESSION_TRACKING` is enabled ([GHSA-f82p-jv78-77c2](https://github.com/yezz123/authx/security/advisories/GHSA-f82p-jv78-77c2)). Thanks to [@o3oC4T](https://github.com/o3oC4T). PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Show custom claims to policy rules, so that deny rules match ([GHSA-g57r-jrjv-xc5j](https://github.com/yezz123/authx/security/advisories/GHSA-g57r-jrjv-xc5j)). Thanks to [@o3oC4T](https://github.com/o3oC4T). PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Reject tokens of another login type, also without `AuthManager` ([GHSA-mhcj-v44x-9gfg](https://github.com/yezz123/authx/security/advisories/GHSA-mhcj-v44x-9gfg)). Thanks to [@qw3rtyou](https://github.com/qw3rtyou). PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Ignore reserved claims, such as `sub` and `exp`, in the `data` of `create_token`. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Read the request path from the scope, not from the `Host` header. With Starlette before 1.0.1 ([CVE-2026-48710](https://nvd.nist.gov/vuln/detail/CVE-2026-48710)), a client could change the path that policy rules and the implicit refresh see. PR [#913](https://github.com/yezz123/authx/pull/913) by [@yezz123](https://github.com/yezz123).
 
 ### Upgrades
 
-* :arrow_up: Update all packages, and allow python-dateutil 4. PR [#918](https://github.com/yezz123/authx/pull/918) by [@yezz123](https://github.com/yezz123).
-* ⬆ Bump pyjwt from 2.13.0 to 2.15.0. PR [#903](https://github.com/yezz123/authx/pull/903) by [@dependabot[bot]](https://github.com/apps/dependabot).
-* ⬆ Bump virtualenv from 21.5.1 to 21.14.13. PR [#904](https://github.com/yezz123/authx/pull/904) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆️ Update all packages, and allow `python-dateutil` 4. PR [#918](https://github.com/yezz123/authx/pull/918) by [@yezz123](https://github.com/yezz123).
+* ⬆ Bump urllib3 from 2.6.3 to 2.8.0. PR [#915](https://github.com/yezz123/authx/pull/915) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆️ Bump `ruff-pre-commit` from v0.17.7 to v0.17.8. PR [#912](https://github.com/yezz123/authx/pull/912) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
+* Bump certifi from 2025.1.31 to 2026.10.18 in /examples. PR [#910](https://github.com/yezz123/authx/pull/910) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump certifi from 2026.6.17 to 2026.10.18. PR [#909](https://github.com/yezz123/authx/pull/909) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the python-packages group across 1 directory with 3 updates. PR [#908](https://github.com/yezz123/authx/pull/908) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆️ Bump `ruff-pre-commit` from v0.17.2 to v0.17.7. PR [#907](https://github.com/yezz123/authx/pull/907) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 * ⬆ Bump the python-packages group across 1 directory with 4 updates. PR [#905](https://github.com/yezz123/authx/pull/905) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump virtualenv from 21.5.1 to 21.14.13. PR [#904](https://github.com/yezz123/authx/pull/904) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump pyjwt from 2.13.0 to 2.15.0. PR [#903](https://github.com/yezz123/authx/pull/903) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump gitpython from 3.1.59 to 3.1.62. PR [#902](https://github.com/yezz123/authx/pull/902) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump soupsieve from 2.8.4 to 2.9. PR [#898](https://github.com/yezz123/authx/pull/898) by [@dependabot[bot]](https://github.com/apps/dependabot).
-* ⬆️ Bump `ruff-pre-commit` from v0.16.4 to v0.17.2. PR [#894](https://github.com/yezz123/authx/pull/894) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
+* ⬆ Bump gitpython from 3.1.58 to 3.1.59. PR [#896](https://github.com/yezz123/authx/pull/896) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump the python-packages group with 2 updates. PR [#895](https://github.com/yezz123/authx/pull/895) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆️ Bump `ruff-pre-commit` from v0.16.4 to v0.17.2. PR [#894](https://github.com/yezz123/authx/pull/894) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 * ⬆ Bump ruff from 0.16.4 to 0.16.5 in the python-packages group. PR [#893](https://github.com/yezz123/authx/pull/893) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆️ Bump `ruff-pre-commit` from v0.16.3 to v0.16.4. PR [#891](https://github.com/yezz123/authx/pull/891) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 * ⬆ Bump ruff from 0.16.3 to 0.16.4 in the python-packages group. PR [#890](https://github.com/yezz123/authx/pull/890) by [@dependabot[bot]](https://github.com/apps/dependabot).
-* ⬆️ Bump `ruff-pre-commit` from v0.16.0 to v0.16.3. PR [#886](https://github.com/yezz123/authx/pull/886) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
-* ⬆ Bump gitpython from 3.1.57 to 3.1.58. PR [#888](https://github.com/yezz123/authx/pull/888) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump the python-packages group with 2 updates. PR [#889](https://github.com/yezz123/authx/pull/889) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump gitpython from 3.1.57 to 3.1.58. PR [#888](https://github.com/yezz123/authx/pull/888) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump gitpython from 3.1.54 to 3.1.57. PR [#887](https://github.com/yezz123/authx/pull/887) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆️ Bump `ruff-pre-commit` from v0.16.0 to v0.16.3. PR [#886](https://github.com/yezz123/authx/pull/886) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 * ⬆ Bump ruff from 0.16.0 to 0.16.1 in the python-packages group. PR [#885](https://github.com/yezz123/authx/pull/885) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆️ Bump `ruff-pre-commit` from v0.15.22 to v0.16.0. PR [#884](https://github.com/yezz123/authx/pull/884) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 * ⬆ Bump the python-packages group with 2 updates. PR [#883](https://github.com/yezz123/authx/pull/883) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump gitpython from 3.1.52 to 3.1.54. PR [#881](https://github.com/yezz123/authx/pull/881) by [@dependabot[bot]](https://github.com/apps/dependabot).
-* ⬆️ Bump `ruff-pre-commit` from v0.15.20 to v0.15.22. PR [#877](https://github.com/yezz123/authx/pull/877) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
-* ⬆ Bump actions/setup-python from 6 to 7. PR [#878](https://github.com/yezz123/authx/pull/878) by [@dependabot[bot]](https://github.com/apps/dependabot).
-* ⬆ Bump the python-packages group across 1 directory with 3 updates. PR [#879](https://github.com/yezz123/authx/pull/879) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump gitpython from 3.1.50 to 3.1.52. PR [#880](https://github.com/yezz123/authx/pull/880) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the python-packages group across 1 directory with 3 updates. PR [#879](https://github.com/yezz123/authx/pull/879) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump actions/setup-python from 6 to 7. PR [#878](https://github.com/yezz123/authx/pull/878) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆️ Bump `ruff-pre-commit` from v0.15.20 to v0.15.22. PR [#877](https://github.com/yezz123/authx/pull/877) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 * ⬆️ Bump `ruff-pre-commit` from v0.15.18 to v0.15.20. PR [#875](https://github.com/yezz123/authx/pull/875) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 * ⬆ Bump ruff from 0.15.18 to 0.15.20 in the python-packages group. PR [#874](https://github.com/yezz123/authx/pull/874) by [@dependabot[bot]](https://github.com/apps/dependabot).
 
 ### Internal
 
-* :white_check_mark: Stop using deprecated calls in the tests. PR [#920](https://github.com/yezz123/authx/pull/920) by [@yezz123](https://github.com/yezz123).
-* :construction_worker: Start the release notes from a push to main. PR [#916](https://github.com/yezz123/authx/pull/916) by [@yezz123](https://github.com/yezz123).
+* ✅ Stop using deprecated calls in the tests. PR [#920](https://github.com/yezz123/authx/pull/920) by [@yezz123](https://github.com/yezz123).
+* 👷 Start the release notes from a push to `main`. PR [#916](https://github.com/yezz123/authx/pull/916) by [@yezz123](https://github.com/yezz123).
 
 ## 1.7.1
 
