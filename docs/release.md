@@ -8,6 +8,7 @@
 
 ### Upgrades
 
+* :arrow_up: Update all packages, and allow python-dateutil 4. PR [#918](https://github.com/yezz123/authx/pull/918) by [@yezz123](https://github.com/yezz123).
 * ⬆ Bump pyjwt from 2.13.0 to 2.15.0. PR [#903](https://github.com/yezz123/authx/pull/903) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump virtualenv from 21.5.1 to 21.14.13. PR [#904](https://github.com/yezz123/authx/pull/904) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump the python-packages group across 1 directory with 4 updates. PR [#905](https://github.com/yezz123/authx/pull/905) by [@dependabot[bot]](https://github.com/apps/dependabot).
