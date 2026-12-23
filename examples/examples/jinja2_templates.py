@@ -114,6 +114,7 @@ async def home(request: Request):
     """Home page - public, shows login link or dashboard link based on auth status."""
     user = await get_current_user_optional(request)
     return templates.TemplateResponse(
+        request,
         "home.html",
         {"request": request, "user": user},
     )
@@ -128,6 +129,7 @@ async def login_page(request: Request, error: str = None, next: str = "/dashboar
         return RedirectResponse(url=next, status_code=303)
 
     return templates.TemplateResponse(
+        request,
         "login.html",
         {"request": request, "error": error, "next": next},
     )
@@ -145,6 +147,7 @@ async def login_submit(
     # Validate credentials
     if username not in USERS or USERS[username]["password"] != password:
         return templates.TemplateResponse(
+            request,
             "login.html",
             {"request": request, "error": "Invalid username or password", "next": next},
             status_code=401,
@@ -184,6 +187,7 @@ async def dashboard(request: Request, user: AuthUser):
     csrf_token = request.cookies.get("csrf_access_token", "")
 
     return templates.TemplateResponse(
+        request,
         "dashboard.html",
         {
             "request": request,
@@ -199,6 +203,7 @@ async def process_page(request: Request, user: AuthUser):
     csrf_token = request.cookies.get("csrf_access_token", "")
 
     return templates.TemplateResponse(
+        request,
         "process.html",
         {
             "request": request,
@@ -215,6 +220,7 @@ async def route1(request: Request, user: AuthUser):
     csrf_token = request.cookies.get("csrf_access_token", "")
 
     return templates.TemplateResponse(
+        request,
         "process.html",
         {
             "request": request,
@@ -232,6 +238,7 @@ async def route2(request: Request, user: AuthUser):
     csrf_token = request.cookies.get("csrf_access_token", "")
 
     return templates.TemplateResponse(
+        request,
         "process.html",
         {
             "request": request,
@@ -249,6 +256,7 @@ async def route3(request: Request, user: AuthUser):
     csrf_token = request.cookies.get("csrf_access_token", "")
 
     return templates.TemplateResponse(
+        request,
         "process.html",
         {
             "request": request,
@@ -266,6 +274,7 @@ async def route4(request: Request, user: AuthUser):
     csrf_token = request.cookies.get("csrf_access_token", "")
 
     return templates.TemplateResponse(
+        request,
         "process.html",
         {
             "request": request,
@@ -296,6 +305,7 @@ async def process_action(
     csrf_token_cookie = request.cookies.get("csrf_access_token", "")
 
     return templates.TemplateResponse(
+        request,
         "process.html",
         {
             "request": request,
