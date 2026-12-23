@@ -1,12 +1,11 @@
 import datetime as date
 from datetime import datetime
 from datetime import timezone as datetimezone
+from zoneinfo import ZoneInfo
 
 import pytest
-import pytz
 from dateutil.relativedelta import relativedelta
 from freezegun import freeze_time
-from pytz import timezone
 
 from authx._internal._utils import (
     IST_time,
@@ -36,7 +35,7 @@ from authx._internal._utils import (
     years_ago,
 )
 
-utc = timezone("UTC")
+utc = datetimezone.utc
 
 
 @pytest.fixture
@@ -46,8 +45,7 @@ def sample_datetime():
 
 @pytest.fixture
 def sample_datetime_with_tz():
-    tz = pytz.timezone("America/New_York")
-    return tz.localize(datetime(2023, 5, 20, 12, 0, 0))
+    return datetime(2023, 5, 20, 12, 0, 0, tzinfo=ZoneInfo("America/New_York"))
 
 
 @freeze_time("2023-07-01 12:00:00")
