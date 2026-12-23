@@ -28,6 +28,10 @@
 * ⬆️ Bump `ruff-pre-commit` from v0.15.18 to v0.15.20. PR [#875](https://github.com/yezz123/authx/pull/875) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 * ⬆ Bump ruff from 0.15.18 to 0.15.20 in the python-packages group. PR [#874](https://github.com/yezz123/authx/pull/874) by [@dependabot[bot]](https://github.com/apps/dependabot).
 
+### Internal
+
+* :construction_worker: Start the release notes from a push to main. PR [#916](https://github.com/yezz123/authx/pull/916) by [@yezz123](https://github.com/yezz123).
+
 ## 1.7.1
 
 ### Fixes
