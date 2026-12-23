@@ -253,6 +253,19 @@ def test_create_token_with_additional_claims_exception(claim):
         )
 
 
+@pytest.mark.parametrize("parameter", ["additional_data", "data"])
+def test_create_token_ignores_reserved_claims(parameter):
+    token = create_token(
+        uid="user", key="SECRET", **{parameter: {"sub": "admin", "fresh": True, "type": "refresh", "role": "x"}}
+    )
+    payload = decode_token(token, key="SECRET", algorithms=["HS256"])
+
+    assert (payload["sub"], payload["fresh"], payload["type"], payload["role"]) == ("user", False, "access", "x")
+
+    with pytest.raises(ValueError):
+        create_token(uid="user", key="SECRET", ignore_errors=False, **{parameter: {"sub": "admin"}})
+
+
 def test_verify_token():
     KEY = "SECRET"
     ALGO = "HS256"

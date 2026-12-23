@@ -14,7 +14,7 @@ AuthX provides full session tracking with device information, IP tracking, and t
 ```python
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
-from authx import AuthX, AuthXConfig, SessionInfo
+from authx import AuthX, AuthXConfig, TokenPayload
 from authx._internal._session import InMemorySessionStore
 
 app = FastAPI()
@@ -22,6 +22,7 @@ app = FastAPI()
 config = AuthXConfig(
     JWT_SECRET_KEY="a]V&F*jk2s$5ghT!qR@pN8xLm3wY+bZ",
     JWT_TOKEN_LOCATION=["headers"],
+    JWT_SESSION_TRACKING=True,  # reject the tokens of a revoked session
 )
 
 auth = AuthX(config=config)
@@ -48,31 +49,36 @@ async def login(data: LoginRequest, request: Request):
 
 
 @app.get("/sessions")
-async def list_sessions(request: Request):
+async def list_sessions(payload: TokenPayload = auth.ACCESS_REQUIRED):
     """List all active sessions for the current user."""
-    token = await auth.get_access_token_from_request(request)
-    payload = auth.verify_token(token)
     sessions = await auth.list_sessions(payload.sub)
     return {"sessions": [s.model_dump() for s in sessions]}
 
 
 @app.post("/sessions/{session_id}/revoke")
-async def revoke_session(session_id: str, request: Request):
-    """Revoke a specific session."""
-    token = await auth.get_access_token_from_request(request)
-    auth.verify_token(token)
+async def revoke_session(session_id: str, payload: TokenPayload = auth.ACCESS_REQUIRED):
+    """Revoke a specific session of the current user."""
+    session = await auth.get_session(session_id)
+    if session is None or session.uid != payload.sub:
+        raise HTTPException(404, detail="Session not found")
     await auth.revoke_session(session_id)
     return {"message": "Session revoked"}
 
 
 @app.post("/sessions/revoke-all")
-async def revoke_all(request: Request):
+async def revoke_all(payload: TokenPayload = auth.ACCESS_REQUIRED):
     """Revoke all sessions for the current user."""
-    token = await auth.get_access_token_from_request(request)
-    payload = auth.verify_token(token)
     await auth.revoke_all_sessions(payload.sub)
     return {"message": "All sessions revoked"}
 ```
+
+!!! warning "Revoking a session stops its tokens only with `JWT_SESSION_TRACKING=True`"
+
+    Then every token needs a `session_id` claim, in access **and** refresh tokens. AuthX rejects a token with
+    `SessionRevoked` (401) when its session is missing, revoked, inactive, or belongs to another user.
+
+    The dependencies, such as `auth.ACCESS_REQUIRED`, check the session and the blocklist.
+    `auth.verify_token()` alone checks neither of them.
 
 ---
 
@@ -167,7 +173,7 @@ Retrieve a single session by ID.
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `JWT_SESSION_TRACKING` | `bool` | `False` | Enable session tracking (opt-in) |
+| `JWT_SESSION_TRACKING` | `bool` | `False` | Reject tokens without an active session (opt-in). Requires a session store |
 | `JWT_SESSION_UPDATE_LAST_ACTIVE` | `bool` | `True` | Auto-update `last_active` on each auth check |
 
 ---

@@ -347,4 +347,32 @@ def test_default_subject_from_payload():
         "sub": "user1",
         "scopes": ["read"],
         "login_type": "user",
+        "role": "editor",
     }
+
+
+def test_deny_rule_sees_custom_claims_of_the_token():
+    auth = AuthX(config=AuthXConfig(JWT_SECRET_KEY="secret", JWT_TOKEN_LOCATION=["headers"]), login_type="user")
+    manager = AuthManager(
+        policy_rules=[
+            PolicyRule(effect="allow", actions=["read"], resources=["documents"]),
+            PolicyRule(
+                effect="deny",
+                actions=["read"],
+                resources=["documents"],
+                conditions=[PolicyCondition(source="subject", key="account_status", value="suspended")],
+            ),
+        ]
+    )
+    manager.register(auth)
+    app = FastAPI()
+    manager.handle_errors(app)
+
+    @app.get("/documents", dependencies=[Depends(manager.policy_required("user", "read", "documents"))])
+    def documents():
+        return "ok"
+
+    client = TestClient(app)
+    for status, expected in (("active", 200), ("suspended", 403)):
+        token = auth.create_access_token("someone", data={"account_status": status})
+        assert client.get("/documents", headers={"Authorization": f"Bearer {token}"}).status_code == expected

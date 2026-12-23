@@ -3,9 +3,13 @@
 from unittest.mock import Mock
 
 import pytest
+from fastapi import Depends, FastAPI, WebSocket
+from fastapi.testclient import TestClient
+from starlette.testclient import WebSocketDenialResponse
 
 from authx import AuthX, AuthXConfig, SessionInfo
 from authx._internal._session import InMemorySessionStore
+from authx.exceptions import BadConfigurationError
 
 
 class TestSessionInfo:
@@ -228,3 +232,90 @@ class TestAuthXSessionManagement:
         auth = AuthX(config=AuthXConfig(JWT_SECRET_KEY="a]V&F*jk2s$5ghT!qR@pN8xLm3wY+bZ"))
         await auth.revoke_session("any")
         await auth.revoke_all_sessions("any")
+
+
+class TestSessionTracking:
+    """Tests for tokens that belong to a session."""
+
+    def _make_app(self, **config) -> tuple[AuthX, TestClient]:
+        auth = AuthX(
+            config=AuthXConfig(
+                JWT_SECRET_KEY="secret", JWT_TOKEN_LOCATION=["headers"], **{"JWT_SESSION_TRACKING": True, **config}
+            )
+        )
+        auth.set_session_store(InMemorySessionStore())
+        app = FastAPI()
+        auth.handle_errors(app)
+
+        @app.get("/access", dependencies=[Depends(auth.access_token_required)])
+        def access():
+            return "ok"
+
+        @app.get("/refresh", dependencies=[Depends(auth.refresh_token_required)])
+        def refresh():
+            return "ok"
+
+        @app.websocket("/ws")
+        async def ws(websocket: WebSocket, payload=auth.WS_AUTH_REQUIRED):
+            await websocket.accept()
+            await websocket.send_text(payload.sub)
+
+        return auth, TestClient(app)
+
+    @staticmethod
+    def _get(client: TestClient, path: str, token: str):
+        return client.get(path, headers={"Authorization": f"Bearer {token}"})
+
+    async def test_revoked_session_stops_its_tokens(self):
+        auth, client = self._make_app()
+        session = await auth.create_session(uid="user1")
+        data = {"session_id": session.session_id}
+        access, refresh = auth.create_access_token("user1", data=data), auth.create_refresh_token("user1", data=data)
+
+        assert self._get(client, "/access", access).status_code == 200
+        assert self._get(client, "/refresh", refresh).status_code == 200
+        with client.websocket_connect(f"/ws?token={access}") as ws:
+            assert ws.receive_text() == "user1"
+
+        await auth.revoke_all_sessions("user1")
+
+        for path, token in (("/access", access), ("/refresh", refresh)):
+            response = self._get(client, path, token)
+            assert response.status_code == 401
+            assert response.json()["error_type"] == "SessionRevoked"
+        with pytest.raises(WebSocketDenialResponse) as denied, client.websocket_connect(f"/ws?token={access}"):
+            pass
+        assert denied.value.status_code == 401
+
+    async def test_token_needs_an_active_session_of_its_user(self):
+        auth, client = self._make_app()
+        session = await auth.create_session(uid="user1")
+
+        assert self._get(client, "/access", auth.create_access_token("user1")).status_code == 401
+        other = auth.create_access_token("user2", data={"session_id": session.session_id})
+        assert self._get(client, "/access", other).status_code == 401
+
+        token = auth.create_access_token("user1", data={"session_id": session.session_id})
+        await auth._session_store.update(session.session_id, is_active=False)
+        assert self._get(client, "/access", token).status_code == 401
+
+    @pytest.mark.parametrize("update", [True, False])
+    async def test_last_active(self, update):
+        auth, client = self._make_app(JWT_SESSION_UPDATE_LAST_ACTIVE=update)
+        session = await auth.create_session(uid="user1")
+        before = session.last_active
+
+        self._get(client, "/access", auth.create_access_token("user1", data={"session_id": session.session_id}))
+
+        assert ((await auth.get_session(session.session_id)).last_active > before) is update
+
+    async def test_tracking_needs_a_store(self):
+        auth, _ = self._make_app()
+        auth._session_store = None
+        with pytest.raises(BadConfigurationError):
+            await auth._verify_session(auth._decode_token(auth.create_access_token("user1")))
+
+    async def test_tokens_are_independent_without_tracking(self, caplog):
+        auth, client = self._make_app(JWT_SESSION_TRACKING=False)
+        assert "JWT_SESSION_TRACKING is disabled" in caplog.text
+        assert self._get(client, "/access", auth.create_access_token("user1")).status_code == 200
