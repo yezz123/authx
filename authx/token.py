@@ -14,6 +14,7 @@ from jwt.exceptions import (
     InvalidTokenError,
 )
 
+from authx._internal._token_text import has_standard_signature
 from authx._internal._utils import RESERVED_CLAIMS, get_now, get_now_ts, get_uuid
 from authx.exceptions import (
     AuthxArgumentDeprecationWarning,
@@ -131,7 +132,7 @@ def decode_token(
     # to avoid mypy error: "Value of type "Optional[Sequence[AlgorithmType]]" is not indexable"
     algorithm: list[str] = list(algorithms) if algorithms else ["HS256"]
     try:
-        return jwt.decode(
+        payload: dict[str, Any] = jwt.decode(
             jwt=token,
             key=key,
             algorithms=algorithm,
@@ -149,3 +150,8 @@ def decode_token(
         raise TokenInvalidIssuerError("Invalid issuer") from e
     except InvalidTokenError as e:
         raise JWTDecodeError(f"Invalid token: {e}") from e
+
+    # PyJWT reads more than one text for the same signature. With only one allowed, a blocked token has no other name.
+    if verify and not has_standard_signature(token):
+        raise JWTDecodeError("Invalid token: the signature is not written as RFC 7515 asks for")
+    return payload
