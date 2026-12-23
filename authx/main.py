@@ -1,6 +1,5 @@
 """Main module for AuthX."""
 
-import contextlib
 from collections.abc import Awaitable, Coroutine
 from typing import (
     Any,
@@ -1143,7 +1142,7 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
             return response
 
         if self.config.has_location("cookies") and self._implicit_refresh_enabled_for_request(request):
-            with contextlib.suppress(AuthXException):
+            try:
                 # Refresh mechanism
                 token = await self._get_token_from_request(
                     request=request,
@@ -1160,6 +1159,11 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
                         uid=payload.sub, fresh=False, data=payload.extra_dict, scopes=payload.scopes
                     )
                     self.set_access_cookies(new_token, response=response)
+            except AuthXException:
+                pass
+            except Exception:
+                # The route has already answered, so a failing blocklist or session store must not replace its response.
+                get_logger().exception("Implicit refresh failed")
         return response
 
     def rate_limited(
