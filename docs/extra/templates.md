@@ -56,7 +56,7 @@ Render the login form:
 ```python
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request, error: str = None):
-    return templates.TemplateResponse("login.html", {"request": request, "error": error})
+    return templates.TemplateResponse(request, "login.html", {"error": error})
 ```
 
 ### Login Submit (POST)
@@ -70,6 +70,7 @@ from fastapi.responses import RedirectResponse
 
 @app.post("/login")
 async def login_submit(
+    request: Request,
     response: Response,
     username: str = Form(...),
     password: str = Form(...),
@@ -77,7 +78,7 @@ async def login_submit(
     # Validate credentials
     if not validate_user(username, password):
         return templates.TemplateResponse(
-            "login.html", {"request": request, "error": "Invalid credentials"}, status_code=401
+            request, "login.html", {"error": "Invalid credentials"}, status_code=401
         )
 
     # Create token and set cookie
@@ -145,6 +146,7 @@ async def dashboard(request: Request, user: dict = Depends(require_auth)):
     csrf_token = request.cookies.get("csrf_access_token", "")
 
     return templates.TemplateResponse(
+        request,
         "dashboard.html",
         {
             "request": request,
@@ -258,7 +260,7 @@ async def require_auth(request: Request):
 
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(request, "login.html")
 
 
 @app.post("/login")
@@ -275,7 +277,7 @@ async def login(username: str = Form(...), password: str = Form(...)):
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request, user=Depends(require_auth)):
     csrf = request.cookies.get("csrf_access_token", "")
-    return templates.TemplateResponse("dashboard.html", {"request": request, "user": user.sub, "csrf_token": csrf})
+    return templates.TemplateResponse(request, "dashboard.html", {"user": user.sub, "csrf_token": csrf})
 
 
 @app.post("/logout")
