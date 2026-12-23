@@ -2,7 +2,7 @@ from datetime import timedelta
 from unittest.mock import Mock, patch
 
 import pytest
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.testclient import TestClient
 from starlette.datastructures import URL
 
@@ -200,3 +200,56 @@ async def test_implicit_refresh_middleware_excluded_method(authx, app):
         assert response.status_code == 200
         assert response.json() == {"message": "post"}
         mock_get_token.assert_not_called()
+
+
+def make_refreshing_app(**config) -> tuple[AuthX, FastAPI]:
+    """Create an app whose access tokens are always close enough to expiry to be refreshed."""
+    auth = AuthX(
+        config=AuthXConfig(
+            JWT_SECRET_KEY="secret",
+            JWT_TOKEN_LOCATION=["cookies"],
+            JWT_COOKIE_CSRF_PROTECT=False,
+            JWT_COOKIE_SECURE=False,
+            JWT_ACCESS_TOKEN_EXPIRES=timedelta(minutes=5),
+            JWT_IMPLICIT_REFRESH_DELTATIME=timedelta(minutes=10),
+            **config,
+        )
+    )
+    app = FastAPI()
+    auth.handle_errors(app)
+    app.middleware("http")(auth.implicit_refresh_middleware)
+
+    @app.get("/protected", dependencies=[Depends(auth.access_token_required)])
+    def protected():
+        return "ok"
+
+    return auth, app
+
+
+def client_with(auth: AuthX, app: FastAPI, token: str) -> TestClient:
+    return TestClient(app, cookies={auth.config.JWT_ACCESS_COOKIE_NAME: token})
+
+
+def test_implicit_refresh_ignores_a_revoked_token():
+    auth, app = make_refreshing_app()
+    revoked = set()
+    auth.set_token_blocklist(lambda token: token in revoked)
+    token = auth.create_access_token("someone")
+
+    assert client_with(auth, app, token).get("/protected").headers.get("set-cookie")
+
+    revoked.add(token)
+    response = client_with(auth, app, token).get("/protected")
+    assert response.status_code == 401
+    assert "set-cookie" not in response.headers
+
+
+def test_implicit_refresh_keeps_custom_claims_and_scopes():
+    auth, app = make_refreshing_app()
+    token = auth.create_access_token("someone", data={"account_status": "suspended"}, scopes=["read"])
+
+    response = client_with(auth, app, token).get("/protected")
+
+    payload = auth._decode_token(response.cookies[auth.config.JWT_ACCESS_COOKIE_NAME])
+    assert payload.extra_dict == {"account_status": "suspended"}
+    assert payload.scopes == ["read"]

@@ -1136,7 +1136,11 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
                 )
                 payload = self.verify_token(token, verify_fresh=False, verify_csrf=False)
                 if payload.time_until_expiry < self.config.JWT_IMPLICIT_REFRESH_DELTATIME:
-                    new_token = self.create_access_token(uid=payload.sub, fresh=False, data=payload.extra_dict)
+                    if await self.is_token_in_blocklist(token.token):
+                        return response
+                    new_token = self.create_access_token(
+                        uid=payload.sub, fresh=False, data=payload.extra_dict, scopes=payload.scopes
+                    )
                     self.set_access_cookies(new_token, response=response)
         return response
 
