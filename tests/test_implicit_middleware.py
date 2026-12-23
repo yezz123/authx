@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
+from starlette.datastructures import URL
 
 from authx import AuthX, AuthXConfig
 
@@ -31,22 +32,46 @@ def client(app):
     return TestClient(app)
 
 
-def test_implicit_refresh_enabled_for_request(authx):
-    # Test excluded route
-    request = Mock(url=Mock(path="/excluded"))
-    assert authx._implicit_refresh_enabled_for_request(request)  # Changed to assert True
+def make_request(path: str, method: str = "PUT") -> Request:
+    return Request(
+        {
+            "type": "http",
+            "method": method,
+            "scheme": "http",
+            "server": ("example.com", 80),
+            "path": path,
+            "query_string": b"",
+            "headers": [(b"host", b"example.com")],
+        }
+    )
 
-    # Test included route
-    request = Mock(url=Mock(path="/included"))
-    assert authx._implicit_refresh_enabled_for_request(request)
 
-    # Test excluded method
-    request = Mock(url=Mock(path="/other"), method="POST")
+@pytest.mark.parametrize(
+    ("path", "method", "enabled"),
+    [
+        ("/excluded", "PUT", False),
+        ("/included", "PUT", True),
+        ("/included", "POST", True),
+        ("/other", "POST", False),
+        ("/other", "PUT", True),
+    ],
+)
+def test_implicit_refresh_enabled_for_request(authx, path, method, enabled):
+    assert authx._implicit_refresh_enabled_for_request(make_request(path, method)) is enabled
+
+
+@pytest.mark.parametrize(
+    ("path", "method", "misread"),
+    [("/excluded", "PUT", "/other"), ("/other", "POST", "/included")],
+)
+def test_host_header_cannot_change_implicit_refresh(authx, path, method, misread):
+    # With the Host header "example.com/other?", Starlette before 1.0.1 reads the
+    # path of the URL as /other. Newer versions do not, so this sets the URL.
+    request = make_request(path, method)
+    request._url = URL(f"http://example.com{misread}?{path}")
+    assert request.url.path == misread
+
     assert not authx._implicit_refresh_enabled_for_request(request)
-
-    # Test default case
-    request = Mock(url=Mock(path="/other"), method="PUT")
-    assert authx._implicit_refresh_enabled_for_request(request)
 
 
 @pytest.mark.asyncio

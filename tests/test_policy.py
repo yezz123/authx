@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
+from starlette.datastructures import URL
 
 from authx import AuthManager, AuthX, AuthXConfig
 from authx.exceptions import PolicyEvaluationError
@@ -317,6 +318,25 @@ def test_build_policy_environment_with_request_and_overrides():
     assert environment["path"] == "/admin/users"
     assert environment["client_ip"] == "127.0.0.1"
     assert environment["custom"] == "value"
+
+
+def test_host_header_cannot_change_policy_path():
+    request = Request(
+        scope={
+            "type": "http",
+            "method": "GET",
+            "scheme": "http",
+            "server": ("example.com", 80),
+            "path": "/admin/users",
+            "query_string": b"",
+            "headers": [(b"host", b"example.com")],
+        }
+    )
+    # Starlette before 1.0.1 builds this URL from the Host header "example.com/public?".
+    request._url = URL("http://example.com/public?/admin/users")
+    assert request.url.path == "/public"
+
+    assert build_policy_environment(request=request)["path"] == "/admin/users"
 
 
 def test_default_subject_from_payload():
