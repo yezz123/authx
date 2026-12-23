@@ -136,6 +136,14 @@ def test_blocked_token_stays_blocked_on_a_websocket(algorithm):
             pass  # pragma: no cover
 
 
+@pytest.mark.parametrize("header", ['{"alg":["ES256"]}', '{"alg":{}}', '{"alg":null}', "{}", "[]", "text"])
+def test_token_with_a_strange_header_is_refused(header):
+    client = make_client(make_auth("ES256"), set())
+    first = base64.urlsafe_b64encode(header.encode()).rstrip(b"=").decode()
+    response = client.post("/access", headers={"Authorization": f"Bearer {first}.e30.{'B' * 86}"})
+    assert response.status_code == 422
+
+
 @pytest.mark.asyncio
 async def test_blocklist_is_asked_about_both_ecdsa_signatures():
     asked: list[str] = []
