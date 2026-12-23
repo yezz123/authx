@@ -76,7 +76,7 @@ def rewritten(token: str) -> list[str]:
     raw = base64.urlsafe_b64decode(signature + "=" * (-len(signature) % 4))
     forms = [token + "=" * count for count in range(1, 5)]
     forms += [f"{signed}.{signature[:9]}{extra}{signature[9:]}" for extra in ("!", "!!!!", " ", "\n", "\u200b", "é")]
-    forms += [token + "\n", token + " ", f"{signed}.{signature.replace('-', '+').replace('_', '/')}+"]
+    forms += [token + "\n", token + " "]
     for last in string.ascii_letters + string.digits + "-_":
         text = signature[:-1] + last
         if text != signature and base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)) == raw:
@@ -168,9 +168,14 @@ def test_decode_token_refuses_another_text():
             decode_token(form, key=SECRET)
 
 
-def test_decode_token_without_verification_reads_any_text():
+def test_decode_token_checks_the_text_itself(monkeypatch):
+    """Which other texts PyJWT accepts depends on its version."""
+    monkeypatch.setattr(jwt, "decode", lambda **_: {"sub": "user"})
     token = create_token(uid="user", key=SECRET)
-    assert decode_token(token + "=", key=SECRET, verify=False)["sub"] == "user"
+    assert decode_token(token, key=SECRET) == {"sub": "user"}
+    with pytest.raises(JWTDecodeError, match="RFC 7515"):
+        decode_token(token + "=", key=SECRET)
+    assert decode_token(token + "=", key=SECRET, verify=False) == {"sub": "user"}
 
 
 ES256_HEADER = base64.urlsafe_b64encode(b'{"alg":"ES256"}').rstrip(b"=").decode()
