@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
+from starlette.datastructures import URL
 
 from authx import AuthX, AuthXConfig
 
@@ -31,7 +32,7 @@ def client(app):
     return TestClient(app)
 
 
-def make_request(path: str, method: str = "PUT", host: str = "example.com") -> Request:
+def make_request(path: str, method: str = "PUT") -> Request:
     return Request(
         {
             "type": "http",
@@ -40,7 +41,7 @@ def make_request(path: str, method: str = "PUT", host: str = "example.com") -> R
             "server": ("example.com", 80),
             "path": path,
             "query_string": b"",
-            "headers": [(b"host", host.encode())],
+            "headers": [(b"host", b"example.com")],
         }
     )
 
@@ -59,10 +60,18 @@ def test_implicit_refresh_enabled_for_request(authx, path, method, enabled):
     assert authx._implicit_refresh_enabled_for_request(make_request(path, method)) is enabled
 
 
-def test_host_header_cannot_change_implicit_refresh(authx):
-    # Older Starlette versions read the path of http://example.com/other?/excluded as /other.
-    assert not authx._implicit_refresh_enabled_for_request(make_request("/excluded", host="example.com/other?"))
-    assert not authx._implicit_refresh_enabled_for_request(make_request("/other", "POST", host="example.com/included?"))
+@pytest.mark.parametrize(
+    ("path", "method", "misread"),
+    [("/excluded", "PUT", "/other"), ("/other", "POST", "/included")],
+)
+def test_host_header_cannot_change_implicit_refresh(authx, path, method, misread):
+    # With the Host header "example.com/other?", Starlette before 1.0.1 reads the
+    # path of the URL as /other. Newer versions do not, so this sets the URL.
+    request = make_request(path, method)
+    request._url = URL(f"http://example.com{misread}?{path}")
+    assert request.url.path == misread
+
+    assert not authx._implicit_refresh_enabled_for_request(request)
 
 
 @pytest.mark.asyncio
