@@ -44,9 +44,9 @@ def test_access_token_protected_access_cookies_no_csrf(api, config: AuthXConfig)
 
     response = api.post("/read/access", headers={"Authorization": f"Bearer {access_token}"})
 
+    api.cookies.update({config.JWT_ACCESS_COOKIE_NAME: access_token})
     response = api.post(
         "/protected/access",
-        cookies={config.JWT_ACCESS_COOKIE_NAME: access_token},
         headers={"Content-Type": "application/json"},
     )
 
@@ -56,11 +56,9 @@ def test_access_token_protected_access_cookies_no_csrf(api, config: AuthXConfig)
 def test_access_token_protected_access_cookies_csrf_cookies(
     api, config: AuthXConfig, access_token: str, access_csrf_token: str
 ):
+    api.cookies.update({config.JWT_ACCESS_COOKIE_NAME: access_token})
     response = api.post(
         "/protected/access",
-        cookies={
-            config.JWT_ACCESS_COOKIE_NAME: access_token,
-        },
         headers={config.JWT_ACCESS_CSRF_HEADER_NAME: access_csrf_token},
     )
     assert response.status_code == 200

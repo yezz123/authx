@@ -295,7 +295,7 @@ def test_payload_issued_at_property(valid_payload: TokenPayload):
     assert isinstance(valid_payload.issued_at, datetime.datetime)
 
     # Test when 'iat' is not a supported type
-    invalid_payload = valid_payload.copy()
+    invalid_payload = valid_payload.model_copy()
     invalid_payload.iat = "invalid"
     with pytest.raises(TypeError):
         invalid_payload.issued_at
@@ -312,7 +312,7 @@ def test_payload_expiry_datetime_property(valid_payload: TokenPayload):
     assert isinstance(valid_payload.expiry_datetime, datetime.datetime)
 
     # Test when 'exp' is not a supported type
-    invalid_payload = valid_payload.copy()
+    invalid_payload = valid_payload.model_copy()
     invalid_payload.exp = "invalid"
     with pytest.raises(TypeError):
         invalid_payload.expiry_datetime

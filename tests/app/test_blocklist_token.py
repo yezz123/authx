@@ -35,11 +35,9 @@ def test_blocklist_refresh_token(api, config: AuthXConfig, refresh_token: str, r
     blocklist = api.get("/blocklist").json()["blocklist"]
     assert refresh_token not in blocklist
 
+    api.cookies.update({config.JWT_REFRESH_COOKIE_NAME: refresh_token})
     response = api.post(
         "/protected/refresh",
-        cookies={
-            config.JWT_REFRESH_COOKIE_NAME: refresh_token,
-        },
         headers={config.JWT_REFRESH_CSRF_HEADER_NAME: refresh_csrf_token},
     )
     assert response.status_code == 200
@@ -50,11 +48,9 @@ def test_blocklist_refresh_token(api, config: AuthXConfig, refresh_token: str, r
     blocklist = api.get("/blocklist").json()["blocklist"]
     assert refresh_token in blocklist
 
+    api.cookies.update({config.JWT_REFRESH_COOKIE_NAME: refresh_token})
     response = api.post(
         "/protected/refresh",
-        cookies={
-            config.JWT_REFRESH_COOKIE_NAME: refresh_token,
-        },
         headers={config.JWT_REFRESH_CSRF_HEADER_NAME: refresh_csrf_token},
     )
     assert_revoked_token_error(response)
