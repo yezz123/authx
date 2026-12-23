@@ -19,6 +19,7 @@ from authx._internal._logger import get_logger
 from authx._internal._ratelimit import RateLimiter
 from authx._internal._scopes import has_required_scopes
 from authx._internal._session import SessionInfo
+from authx._internal._token_text import get_twin_token
 from authx._internal._utils import get_now, get_uuid
 from authx.config import AuthXConfig
 from authx.core import _get_token_from_request
@@ -186,6 +187,9 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
             headers=headers,
             data=data,
         )
+
+    def _get_twin_token(self, token: str) -> Optional[str]:
+        return get_twin_token(token, self.config.JWT_ALGORITHM)
 
     def _decode_token(
         self,

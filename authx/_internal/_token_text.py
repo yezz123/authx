@@ -8,8 +8,6 @@ the new text.
 import base64
 from typing import Optional
 
-import jwt
-
 # The length of "s" in bytes, and the order of the curve.
 _ECDSA_CURVES: dict[str, tuple[int, int]] = {
     "ES256": (32, 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551),
@@ -46,21 +44,20 @@ def has_standard_signature(token: str) -> bool:
         return False
 
 
-def get_twin_token(token: str) -> Optional[str]:
+def get_twin_token(token: str, algorithm: str) -> Optional[str]:
     """Return the same token with the other valid ECDSA signature.
 
     For each ECDSA signature (r, s), the signature (r, -s) is valid too, and no
     key is needed to calculate it. Tokens with other algorithms have no twin.
     """
-    signed, _, signature = token.rpartition(".")
-    try:
-        algorithm = jwt.get_unverified_header(token).get("alg")
-        raw = _decode(signature)
-    except (jwt.InvalidTokenError, ValueError, RecursionError):
-        return None  # not a token, so verifying it fails
     if algorithm not in _ECDSA_CURVES:
         return None
     size, order = _ECDSA_CURVES[algorithm]
+    signed, _, signature = token.rpartition(".")
+    try:
+        raw = _decode(signature)
+    except ValueError:
+        return None  # not a token, so verifying it fails
     s = int.from_bytes(raw[size:], "big")
     if len(raw) != 2 * size or not 0 < s < order:
         return None

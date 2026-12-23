@@ -97,7 +97,7 @@ def test_blocked_token_stays_blocked_in_every_form(algorithm, path):
         return client.post(path, json={name: text}).status_code
 
     assert status(token) == 200
-    twin = get_twin_token(token)
+    twin = get_twin_token(token, algorithm)
     assert (twin is not None) == (algorithm in CURVES)
 
     blocked.add(token)
@@ -111,8 +111,8 @@ def test_logout_with_the_twin_blocks_the_issued_token(algorithm):
     blocked: set[str] = set()
     client = make_client(auth, blocked)
     token = auth.create_access_token("user")
-    twin = get_twin_token(token)
-    assert twin is not None and twin != token and get_twin_token(twin) == token
+    twin = get_twin_token(token, algorithm)
+    assert twin is not None and twin != token and get_twin_token(twin, algorithm) == token
 
     headers = {"Authorization": f"Bearer {twin}"}
     assert client.post("/access", headers=headers).status_code == 200  # a valid signature, as the standard says
@@ -131,7 +131,7 @@ def test_blocked_token_stays_blocked_on_a_websocket(algorithm):
         pass
 
     blocked.add(token)
-    for form in [token, token + "=", token + "==", get_twin_token(token) or token]:
+    for form in [token, token + "=", token + "==", get_twin_token(token, algorithm) or token]:
         with pytest.raises(WebSocketDisconnect), client.websocket_connect("/ws", params={"token": form}):
             pass  # pragma: no cover
 
@@ -148,7 +148,7 @@ async def test_blocklist_is_asked_about_both_ecdsa_signatures():
     auth.set_token_blocklist(callback)
     token = auth.create_access_token("user")
     assert await auth.is_token_in_blocklist(token) is False
-    assert asked == [token, get_twin_token(token)]
+    assert asked == [token, get_twin_token(token, "ES256")]
 
     asked.clear()
     auth = make_auth("HS256")
@@ -197,4 +197,4 @@ ES256_HEADER = base64.urlsafe_b64encode(b'{"alg":"ES256"}').rstrip(b"=").decode(
     ],
 )
 def test_no_twin_without_a_valid_ecdsa_signature(token):
-    assert get_twin_token(token) is None
+    assert get_twin_token(token, "ES256") is None

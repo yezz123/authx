@@ -8,7 +8,6 @@ else:
 
 from typing import Generic, Optional, cast
 
-from authx._internal._token_text import get_twin_token
 from authx.types import ModelCallback, T, TokenCallback
 
 
@@ -103,8 +102,12 @@ class _CallbackHandler(Generic[T]):
             return False
         if await self._ask_blocklist(callback, token, **kwargs):
             return True
-        twin = get_twin_token(token)
+        twin = self._get_twin_token(token)
         return twin is not None and await self._ask_blocklist(callback, twin, **kwargs)
+
+    def _get_twin_token(self, token: str) -> Optional[str]:
+        """Return the other valid text of a token, which depends on the algorithm of the instance."""
+        return None
 
     @staticmethod
     async def _ask_blocklist(callback: TokenCallback, token: str, **kwargs: ParamSpecKwargs) -> bool:
