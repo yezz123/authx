@@ -1,8 +1,18 @@
 ## Latest Changes
 
-### Fixes
+## 1.8.1
 
-* 🔒 Do not let token data set the login type. PR [#923](https://github.com/yezz123/authx/pull/923) by [@yezz123](https://github.com/yezz123).
+This release fixes a security problem in the token blocklist. Please update if you use `set_token_blocklist`. The tokens you stored can stay as they are.
+
+### Breaking Changes
+
+* 🔒 Ignore a `login_type` in the `data` of a token. If you set it that way, use `AuthX(login_type=...)` instead. With `ignore_errors=False`, `create_token` raises a `ValueError` for it. PR [#923](https://github.com/yezz123/authx/pull/923) by [@yezz123](https://github.com/yezz123).
+
+### Security Fixes
+
+* 🔒 Refuse a token whose signature is written in another way ([GHSA-4x45-h5hf-7m95](https://github.com/yezz123/authx/security/advisories/GHSA-4x45-h5hf-7m95)). Before, a revoked token was accepted again with `=` at its end. PR [#924](https://github.com/yezz123/authx/pull/924) by [@yezz123](https://github.com/yezz123).
+* 🔒 Ask the blocklist about both valid signatures of an `ES256`, `ES256K`, `ES384` or `ES512` token ([GHSA-4x45-h5hf-7m95](https://github.com/yezz123/authx/security/advisories/GHSA-4x45-h5hf-7m95)). Before, a revoked token was accepted again with the second one. PR [#924](https://github.com/yezz123/authx/pull/924) by [@yezz123](https://github.com/yezz123).
+* 🔒 Do not let token data set the login type. Before, an instance without a login type could issue tokens for another instance with the same key. PR [#923](https://github.com/yezz123/authx/pull/923) by [@yezz123](https://github.com/yezz123).
 
 ### Internal
 
