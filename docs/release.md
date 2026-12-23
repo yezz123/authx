@@ -1,5 +1,9 @@
 ## Latest Changes
 
+### Fixes
+
+* 🔒 Do not let token data set the login type. PR [#923](https://github.com/yezz123/authx/pull/923) by [@yezz123](https://github.com/yezz123).
+
 ### Internal
 
 * 🔖 Release 1.8.0. PR [#922](https://github.com/yezz123/authx/pull/922) by [@yezz123](https://github.com/yezz123).
