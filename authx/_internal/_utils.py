@@ -1,12 +1,11 @@
 import datetime as dt
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, tzinfo
 from datetime import timezone as tz
 from typing import Union
 
 from dateutil import parser as dateutil_parser
 from dateutil.relativedelta import relativedelta
-from pytz import BaseTzInfo, timezone
 
 from authx.types import Numeric
 
@@ -23,7 +22,7 @@ RESERVED_CLAIMS = {
     "sub",
 }
 
-utc = timezone("UTC")
+utc = tz.utc
 
 
 def get_now() -> dt.datetime:
@@ -42,7 +41,7 @@ def time_diff(dt1: datetime, dt2: datetime) -> relativedelta:
     return relativedelta(dt1, dt2)
 
 
-def to_UTC(event_timestamp: Union[datetime, str], tz: BaseTzInfo = utc) -> datetime:
+def to_UTC(event_timestamp: Union[datetime, str], tz: tzinfo = utc) -> datetime:
     if isinstance(event_timestamp, datetime):  # pragma: no cover
         dt = event_timestamp
     else:
@@ -124,31 +123,31 @@ def IST_time() -> datetime:
     return datetime.now().astimezone(utc)
 
 
-def tz_now(tz: BaseTzInfo = utc) -> datetime:
+def tz_now(tz: tzinfo = utc) -> datetime:
     dt = datetime.now(tz=tz)
     return dt.replace(tzinfo=tz)
 
 
-def tz_from_iso(dt: str, to_tz: BaseTzInfo = utc, format: str = "%Y-%m-%dT%H:%M:%S.%f%z") -> datetime:
+def tz_from_iso(dt: str, to_tz: tzinfo = utc, format: str = "%Y-%m-%dT%H:%M:%S.%f%z") -> datetime:
     date_time = datetime.strptime(dt, format)
     return date_time.astimezone(to_tz)
 
 
-def start_of_week(dt: Union[str, datetime], to_tz: BaseTzInfo = utc) -> datetime:
+def start_of_week(dt: Union[str, datetime], to_tz: tzinfo = utc) -> datetime:
     if isinstance(dt, str):  # pragma: no cover
         dt = datetime.strptime(dt, "%Y-%m-%d")  # pragma: no cover
     day_of_the_week = dt.weekday()
     return days_ago(dt=dt, days=day_of_the_week)
 
 
-def end_of_week(dt: Union[str, datetime], to_tz: BaseTzInfo = utc) -> datetime:
+def end_of_week(dt: Union[str, datetime], to_tz: tzinfo = utc) -> datetime:
     if isinstance(dt, str):  # pragma: no cover
         dt = datetime.strptime(dt, "%Y-%m-%d")  # pragma: no cover
     _start_of_week = start_of_week(dt=dt, to_tz=to_tz)
     return days_after(dt=_start_of_week, days=6)
 
 
-def end_of_last_week(dt: Union[str, datetime], to_tz: BaseTzInfo = utc) -> datetime:
+def end_of_last_week(dt: Union[str, datetime], to_tz: tzinfo = utc) -> datetime:
     if isinstance(dt, str):  # pragma: no cover
         dt = datetime.strptime(dt, "%Y-%m-%d")  # pragma: no cover
     _end_of_current_week = end_of_week(dt=dt, to_tz=to_tz)

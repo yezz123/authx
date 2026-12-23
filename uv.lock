@@ -115,7 +115,6 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "python-dateutil" },
-    { name = "pytz" },
     { name = "uvicorn" },
 ]
 
@@ -194,7 +193,6 @@ extra = [
     { name = "termynal" },
     { name = "typer" },
     { name = "types-python-dateutil" },
-    { name = "types-pytz" },
     { name = "urllib3" },
     { name = "websockets" },
 ]
@@ -208,7 +206,6 @@ lint = [
     { name = "pyupgrade" },
     { name = "ruff" },
     { name = "types-python-dateutil" },
-    { name = "types-pytz" },
 ]
 test = [
     { name = "async-asgi-testclient" },
@@ -236,7 +233,6 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.1.0" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.6.0,<3.0.0" },
     { name = "python-dateutil", specifier = ">=2.8,<4.0.0" },
-    { name = "pytz", specifier = ">=2023.3,<2027.0" },
     { name = "uvicorn", specifier = ">=0.39.0" },
 ]
 
@@ -310,7 +306,6 @@ extra = [
     { name = "termynal", specifier = ">=0.12.0" },
     { name = "typer", specifier = ">=0.14.0" },
     { name = "types-python-dateutil" },
-    { name = "types-pytz", specifier = ">=2024.1.0.20240417" },
     { name = "urllib3", specifier = "==2.8.0" },
     { name = "websockets" },
 ]
@@ -323,7 +318,6 @@ lint = [
     { name = "pyupgrade" },
     { name = "ruff", specifier = ">=0.7.4" },
     { name = "types-python-dateutil" },
-    { name = "types-pytz", specifier = ">=2024.1.0.20240417" },
 ]
 test = [
     { name = "async-asgi-testclient" },
@@ -3042,15 +3036,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pytz"
-version = "2026.6"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f5/b0/168030b0bfcc334cf09fa3313afdb888d892c8a0027324683d1de0ec277e/pytz-2026.6.tar.gz", hash = "sha256:3b0fc2727707663d6e517936f444fd8a8b240f1fc32f4bf7ee03274245945284", size = 318520, upload-time = "2026-10-29T09:05:47.011Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b6/25/564f3fc5b70c1398d706c51f2b1470d0ea0b1b2f96fee67877b6f5bdf3b6/pytz-2026.6-py2.py3-none-any.whl", hash = "sha256:7fed3fee8fd6bd4a2b7b75a8d56021d0624127bf69bd5691f115db929ac570b3", size = 506321, upload-time = "2026-10-29T09:05:45.14Z" },
-]
-
-[[package]]
 name = "pyupgrade"
 version = "3.21.2"
 source = { registry = "https://pypi.org/simple" }
@@ -3487,15 +3472,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/8d/e8/c01bdf0d7c3659428c091fbd693177093639565bcbc86bc20098e6d37cc6/types_python_dateutil-2.9.0.20260518.tar.gz", hash = "sha256:51f02dc03b61c7f6a07df45797d4dfe8a1aa47f0b7db9ad89f6fd3a1a70e1b51", size = 17082, upload-time = "2026-05-18T06:05:24.508Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/36/22/169273273ca34e9ab0ae2f387ba72ed7e09faaaf834da01d6b89c2bea71a/types_python_dateutil-2.9.0.20260518-py3-none-any.whl", hash = "sha256:d6a9c5bd0de61460c8fdef8ab2b400f956a1a1075cce08d4e2b4434e478c50b8", size = 18431, upload-time = "2026-05-18T06:05:23.641Z" },
-]
-
-[[package]]
-name = "types-pytz"
-version = "2026.2.0.20260518"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9f/d9/9fa4019d2235bd374293e1fd4153879b28b6ae1d2bae98addd352c9713f2/types_pytz-2026.2.0.20260518.tar.gz", hash = "sha256:e5d254329e9c4e91f0781b22c43a4bb2d10bb044d97b24c4b05d45567b0eae16", size = 10871, upload-time = "2026-05-18T06:02:45.789Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/62/89/41e80670779a223d8bc8bc83019a619988cfa5c432cedac5cec23884fbc4/types_pytz-2026.2.0.20260518-py3-none-any.whl", hash = "sha256:3a12eaa38f476bd650902a9c9bb442f03f3c7dee2be5c5848bce61bd708d205a", size = 10125, upload-time = "2026-05-18T06:02:44.968Z" },
 ]
 
 [[package]]

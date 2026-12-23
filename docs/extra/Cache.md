@@ -61,12 +61,12 @@ $ pip install authx_extra
 import os
 import redis
 from authx_extra.cache import HTTPCache
-from pytz import timezone
+from zoneinfo import ZoneInfo
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/3")
 redis_client = redis.Redis.from_url(REDIS_URL)
 
-africa_Casablanca = timezone("Africa/Casablanca")
+africa_Casablanca = ZoneInfo("Africa/Casablanca")
 
 HTTPCache.init(redis_url=REDIS_URL, namespace="test_namespace", tz=africa_Casablanca)
 ```
