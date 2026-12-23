@@ -186,6 +186,9 @@ def revoke_token(token: str, expires_in: int = 86400):
 
 ## Important Notes
 
+!!! info "The Callback Can Run Twice"
+    A token signed with `ES256`, `ES256K`, `ES384` or `ES512` has two valid signatures, and whoever holds the token can calculate the second one. AuthX asks your callback about both, so it can run twice for one request. Store the token as you received it.
+
 !!! warning "Revoke Both Tokens"
     When logging out, revoke both access and refresh tokens:
 
