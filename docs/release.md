@@ -1,5 +1,9 @@
 ## Latest Changes
 
+### Internal
+
+* 🔖 Release 1.8.0. PR [#922](https://github.com/yezz123/authx/pull/922) by [@yezz123](https://github.com/yezz123).
+
 ## 1.8.0
 
 This release fixes several security problems. Please update, and use Starlette 1.0.1 or newer.
