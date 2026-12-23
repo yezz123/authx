@@ -77,9 +77,7 @@ async def login_submit(
 ):
     # Validate credentials
     if not validate_user(username, password):
-        return templates.TemplateResponse(
-            request, "login.html", {"error": "Invalid credentials"}, status_code=401
-        )
+        return templates.TemplateResponse(request, "login.html", {"error": "Invalid credentials"}, status_code=401)
 
     # Create token and set cookie
     access_token = auth.create_access_token(uid=username)
