@@ -247,6 +247,7 @@ class TokenPayload(BaseModel):
             ignore_errors=ignore_errors,
             headers=headers,
             data=token_data if token_data else None,
+            login_type=self.login_type,
         )
 
     @classmethod

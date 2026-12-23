@@ -20,6 +20,7 @@ RESERVED_CLAIMS = {
     "jti",
     "nbf",
     "sub",
+    "login_type",
 }
 
 utc = tz.utc

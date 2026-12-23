@@ -48,6 +48,8 @@ def admin_dashboard():
 
 Tokens created by a managed `AuthX` instance include a `login_type` claim automatically. A token from another login type is rejected with `LoginTypeMismatchError`. This also applies when you use an `AuthX` instance with a `login_type` without a manager.
 
+Only the `login_type` of the instance sets this claim. A `login_type` in the `data` of a token is ignored.
+
 ## Policy Rules
 
 Policies can combine scopes, subject attributes, resource attributes, environment data, and custom Python evaluators.

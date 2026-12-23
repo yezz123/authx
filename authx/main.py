@@ -129,12 +129,8 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
         **kwargs: Any,
     ) -> TokenPayload:
         # Handle additional data
-        if data is None:
-            data = {}
-        elif self.login_type is not None:
-            data = data.copy()
-        if self.login_type is not None:
-            data["login_type"] = self.login_type
+        # Only this instance decides the login type: data can come from a caller that is not trusted.
+        data = {k: v for k, v in (data or {}).items() if k != "login_type"}
         # Handle expiry date
         exp = expiry
         if exp is None:
@@ -158,6 +154,7 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
             scopes=scopes,
             # Handle NBF
             nbf=None,
+            login_type=self.login_type,
             **data,
         )
 
@@ -173,9 +170,6 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
         scopes: Optional[list[str]] = None,
         **kwargs: Any,
     ) -> str:
-        if self.login_type is not None:
-            data = data.copy() if data is not None else {}
-            data["login_type"] = self.login_type
         payload = self._create_payload(
             uid=uid,
             type=type,

@@ -50,6 +50,7 @@ def create_token(
     not_before: Optional[Union[Union[float, int], DateTimeExpression]] = None,
     data: Optional[dict[str, Any]] = None,
     ignore_errors: bool = True,
+    login_type: Optional[str] = None,
 ) -> str:
     """Encode a token."""
     now = get_now()
@@ -92,6 +93,8 @@ def create_token(
         jwt_claims["aud"] = audience
     if issuer:
         jwt_claims["iss"] = issuer
+    if login_type is not None:
+        jwt_claims["login_type"] = login_type
 
     if isinstance(not_before, datetime.datetime):
         jwt_claims["nbf"] = not_before.timestamp()

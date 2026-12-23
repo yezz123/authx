@@ -236,7 +236,9 @@ def test_create_token_with_csrf_claim():
     assert payload.get("csrf") == "Test"
 
 
-@pytest.mark.parametrize("claim", ["fresh", "csrf", "iat", "exp", "iss", "aud", "type", "jti", "nbf", "sub"])
+@pytest.mark.parametrize(
+    "claim", ["fresh", "csrf", "iat", "exp", "iss", "aud", "type", "jti", "nbf", "sub", "login_type"]
+)
 def test_create_token_with_additional_claims_exception(claim):
     KEY = "SECRET"
     ALGO = "HS256"

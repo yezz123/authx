@@ -308,3 +308,24 @@ def test_manager_names_the_login_type_of_a_token_with_another_key():
     response = TestClient(app).get("/admin", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 401
     assert response.json()["actual_type"] == "user"
+
+
+@pytest.mark.parametrize("create", ["create_access_token", "create_refresh_token"])
+@pytest.mark.parametrize("login_type", [None, "user", "admin"])
+def test_data_cannot_set_the_login_type(login_type, create):
+    config = AuthXConfig(JWT_SECRET_KEY="shared", JWT_TOKEN_LOCATION=["headers"])
+    auth, admin = AuthX(config=config, login_type=login_type), AuthX(config=config, login_type="admin")
+    data = {"login_type": "admin", "role": "x"}
+
+    token = getattr(auth, create)("someone", data=data)
+
+    payload = auth._decode_token(token)
+    assert (payload.login_type, payload.extra_dict) == (login_type, {"role": "x"})
+    assert data == {"login_type": "admin", "role": "x"}
+
+    request_token = RequestToken(token=token, type=payload.type, location="headers")
+    if login_type == "admin":
+        assert admin.verify_token(request_token, verify_type=False).sub == "someone"
+    else:
+        with pytest.raises(LoginTypeMismatchError):
+            admin.verify_token(request_token, verify_type=False)
