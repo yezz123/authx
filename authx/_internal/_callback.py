@@ -8,6 +8,7 @@ else:
 
 from typing import Generic, Optional, cast
 
+from authx._internal._token_text import get_twin_token
 from authx.types import ModelCallback, T, TokenCallback
 
 
@@ -92,11 +93,21 @@ class _CallbackHandler(Generic[T]):
         return cast(Optional[T], callback(uid, **kwargs))
 
     async def is_token_in_blocklist(self, token: Optional[str], **kwargs: ParamSpecKwargs) -> bool:
-        """Check if token is in blocklist."""
-        if self._check_token_callback_is_set(ignore_errors=True):
-            callback: Optional[TokenCallback] = self.callback_is_token_in_blocklist
-            if callback is not None and token is not None:
-                if iscoroutinefunction(callback):
-                    return await callback(token, **kwargs)
-                return cast(bool, callback(token, **kwargs))
-        return False
+        """Check if token is in blocklist.
+
+        A token with an ECDSA signature (ES256, ES256K, ES384, ES512) has two valid texts,
+        so the callback is asked about the second one too.
+        """
+        callback: Optional[TokenCallback] = self.callback_is_token_in_blocklist
+        if callback is None or token is None:
+            return False
+        if await self._ask_blocklist(callback, token, **kwargs):
+            return True
+        twin = get_twin_token(token)
+        return twin is not None and await self._ask_blocklist(callback, twin, **kwargs)
+
+    @staticmethod
+    async def _ask_blocklist(callback: TokenCallback, token: str, **kwargs: ParamSpecKwargs) -> bool:
+        if iscoroutinefunction(callback):
+            return cast(bool, await callback(token, **kwargs))
+        return cast(bool, callback(token, **kwargs))
