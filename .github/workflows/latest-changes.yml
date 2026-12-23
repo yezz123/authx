@@ -5,12 +5,12 @@
 
 name: Latest Changes
 
+# GitHub blocks pull_request_target in public repositories by default. So a push to
+# main finds the merged pull request, and starts this workflow again with its number.
 on:
-  pull_request_target:
+  push:
     branches:
       - main
-    types:
-      - closed
   workflow_dispatch:
     inputs:
       number:
@@ -21,9 +21,34 @@ on:
         required: false
         default: 'false'
 
+permissions: {}
+
 jobs:
-  latest-changes:
+  find-pull-request:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write # to start the workflow
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Start the workflow for the merged pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          numbers=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[] | select(.merge_commit_sha == env.GITHUB_SHA) | .number')
+          if [ -z "$numbers" ]; then echo "This commit is not from a pull request."; fi
+          for number in $numbers; do
+            gh workflow run latest-changes.yml --ref main --field number="$number"
+          done
+
+  latest-changes:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to commit the release notes
+      pull-requests: read
     steps:
       - name: Dump GitHub context
         env:
