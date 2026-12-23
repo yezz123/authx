@@ -80,7 +80,7 @@ class TokenPayload(BaseModel):
 
     @property
     def _additional_fields(self) -> set[str]:
-        return set(self.__dict__) - set(self.model_fields)
+        return set(self.model_extra or {})
 
     @property
     def extra_dict(self) -> dict[str, Any]:

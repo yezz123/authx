@@ -351,7 +351,7 @@ def test_payload_extra_dict():
         iat=datetime.datetime(2000, 1, 1, 12, 0, tzinfo=datetime.timezone.utc).timestamp(),
         extra="EXTRA",
     )
-    assert payload.extra_dict == {}
+    assert payload.extra_dict == {"extra": "EXTRA"}
 
 
 def test_verify_token_type_exception():
@@ -393,7 +393,8 @@ def test_token_payload_creation(sample_payload):
 def test_token_payload_extra_fields(sample_payload):
     sample_payload["extra_field"] = "extra_value"
     payload = TokenPayload(**sample_payload)
-    assert payload.extra_dict == {}
+    assert payload.extra_dict["extra_field"] == "extra_value"
+    assert "sub" not in payload.extra_dict
 
 
 def test_token_payload_encode_decode():
