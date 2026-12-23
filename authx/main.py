@@ -1082,9 +1082,12 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
         Returns:
             bool: True if request allows for refreshing access token
         """
-        if request.url.components.path in self.config.JWT_IMPLICIT_REFRESH_ROUTE_EXCLUDE:
+        # Not request.url: older Starlette versions build it from the Host header,
+        # which the client controls (CVE-2026-48710).
+        path = request.scope["path"]
+        if path in self.config.JWT_IMPLICIT_REFRESH_ROUTE_EXCLUDE:
             return False
-        elif request.url.components.path in self.config.JWT_IMPLICIT_REFRESH_ROUTE_INCLUDE:
+        elif path in self.config.JWT_IMPLICIT_REFRESH_ROUTE_INCLUDE:
             return True
         elif request.method in self.config.JWT_IMPLICIT_REFRESH_METHOD_EXCLUDE:
             return False

@@ -252,7 +252,9 @@ def build_policy_environment(
     }
     if request is not None:
         values["method"] = request.method
-        values["path"] = request.url.path
+        # Not request.url: older Starlette versions build it from the Host header,
+        # which the client controls (CVE-2026-48710).
+        values["path"] = request.scope["path"]
         values["client_ip"] = request.client.host if request.client is not None else None
     if environment is not None:
         values.update(environment)

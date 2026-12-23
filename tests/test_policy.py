@@ -319,6 +319,22 @@ def test_build_policy_environment_with_request_and_overrides():
     assert environment["custom"] == "value"
 
 
+def test_host_header_cannot_change_policy_path():
+    request = Request(
+        scope={
+            "type": "http",
+            "method": "GET",
+            "scheme": "http",
+            "server": ("example.com", 80),
+            "path": "/admin/users",
+            "query_string": b"",
+            "headers": [(b"host", b"example.com/public?")],
+        }
+    )
+
+    assert build_policy_environment(request=request)["path"] == "/admin/users"
+
+
 def test_default_subject_from_payload():
     payload = TokenPayload(sub="user1", scopes=["read"], login_type="user", role="editor")
 

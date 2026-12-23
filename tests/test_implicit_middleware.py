@@ -31,22 +31,38 @@ def client(app):
     return TestClient(app)
 
 
-def test_implicit_refresh_enabled_for_request(authx):
-    # Test excluded route
-    request = Mock(url=Mock(path="/excluded"))
-    assert authx._implicit_refresh_enabled_for_request(request)  # Changed to assert True
+def make_request(path: str, method: str = "PUT", host: str = "example.com") -> Request:
+    return Request(
+        {
+            "type": "http",
+            "method": method,
+            "scheme": "http",
+            "server": ("example.com", 80),
+            "path": path,
+            "query_string": b"",
+            "headers": [(b"host", host.encode())],
+        }
+    )
 
-    # Test included route
-    request = Mock(url=Mock(path="/included"))
-    assert authx._implicit_refresh_enabled_for_request(request)
 
-    # Test excluded method
-    request = Mock(url=Mock(path="/other"), method="POST")
-    assert not authx._implicit_refresh_enabled_for_request(request)
+@pytest.mark.parametrize(
+    ("path", "method", "enabled"),
+    [
+        ("/excluded", "PUT", False),
+        ("/included", "PUT", True),
+        ("/included", "POST", True),
+        ("/other", "POST", False),
+        ("/other", "PUT", True),
+    ],
+)
+def test_implicit_refresh_enabled_for_request(authx, path, method, enabled):
+    assert authx._implicit_refresh_enabled_for_request(make_request(path, method)) is enabled
 
-    # Test default case
-    request = Mock(url=Mock(path="/other"), method="PUT")
-    assert authx._implicit_refresh_enabled_for_request(request)
+
+def test_host_header_cannot_change_implicit_refresh(authx):
+    # Older Starlette versions read the path of http://example.com/other?/excluded as /other.
+    assert not authx._implicit_refresh_enabled_for_request(make_request("/excluded", host="example.com/other?"))
+    assert not authx._implicit_refresh_enabled_for_request(make_request("/other", "POST", host="example.com/included?"))
 
 
 @pytest.mark.asyncio
