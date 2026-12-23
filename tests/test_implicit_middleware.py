@@ -292,3 +292,23 @@ async def test_implicit_refresh_ignores_a_revoked_session():
 
     await auth.revoke_session(session.session_id)
     assert "set-cookie" not in client_with(auth, app, token).get("/protected").headers
+
+
+@pytest.mark.parametrize("backend", ["blocklist", "session store"])
+def test_implicit_refresh_keeps_the_response_if_a_backend_fails(backend, caplog):
+    auth, app = make_refreshing_app(JWT_SESSION_TRACKING=backend == "session store")
+    if backend == "blocklist":
+        auth.set_token_blocklist(Mock(side_effect=ConnectionError("backend is down")))
+    else:
+        auth.set_session_store(Mock(get=Mock(side_effect=ConnectionError("backend is down"))))
+
+    @app.get("/public")
+    def public():
+        return "ok"
+
+    token = auth.create_access_token("someone", data={"session_id": "some-session"})
+    response = client_with(auth, app, token).get("/public")
+
+    assert response.status_code == 200
+    assert "set-cookie" not in response.headers
+    assert "Implicit refresh failed" in caplog.text
