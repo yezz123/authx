@@ -2,6 +2,10 @@
 
 * ⬆️ Bump `ruff-pre-commit` from v0.16.3 to v0.16.4. PR [#891](https://github.com/yezz123/authx/pull/891) by [@pre-commit-ci[bot]](https://github.com/apps/pre-commit-ci).
 
+### Features
+
+* :sparkles: Support Python 3.15. PR [#919](https://github.com/yezz123/authx/pull/919) by [@yezz123](https://github.com/yezz123).
+
 ### Refactors
 
 * :heavy_minus_sign: Remove pytz, and install only ready-made packages in the release job. PR [#917](https://github.com/yezz123/authx/pull/917) by [@yezz123](https://github.com/yezz123).
