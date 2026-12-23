@@ -1,5 +1,14 @@
 ## Latest Changes
 
+## 1.8.1
+
+This release fixes a security problem in the token blocklist. Please update if you use `set_token_blocklist`. You do not have to change your code or your stored tokens.
+
+### Security Fixes
+
+* 🔒 Refuse a token whose signature is written in another way. Before, a revoked token was accepted again with an `=` at its end. PR [#923](https://github.com/yezz123/authx/pull/923) by [@yezz123](https://github.com/yezz123).
+* 🔒 Ask the blocklist about both valid signatures of an `ES256`, `ES256K`, `ES384` or `ES512` token. Before, a revoked token was accepted again with the second one. PR [#923](https://github.com/yezz123/authx/pull/923) by [@yezz123](https://github.com/yezz123).
+
 ### Internal
 
 * 🔖 Release 1.8.0. PR [#922](https://github.com/yezz123/authx/pull/922) by [@yezz123](https://github.com/yezz123).
