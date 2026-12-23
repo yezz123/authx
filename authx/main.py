@@ -16,19 +16,22 @@ from fastapi.security import APIKeyCookie, APIKeyHeader, APIKeyQuery, HTTPBearer
 
 from authx._internal._callback import _CallbackHandler
 from authx._internal._error import _ErrorHandler
+from authx._internal._logger import get_logger
 from authx._internal._ratelimit import RateLimiter
 from authx._internal._scopes import has_required_scopes
 from authx._internal._session import SessionInfo
-from authx._internal._utils import get_uuid
+from authx._internal._utils import get_now, get_uuid
 from authx.config import AuthXConfig
 from authx.core import _get_token_from_request
 from authx.dependencies import AuthXDependency
 from authx.exceptions import (
     AuthXException,
+    BadConfigurationError,
     InsufficientScopeError,
     JWTDecodeError,
     MissingTokenError,
     RevokedTokenError,
+    SessionRevoked,
 )
 from authx.schema import RequestToken, TokenPayload, TokenResponse
 from authx.types import (
@@ -407,12 +410,14 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
         if await self.is_token_in_blocklist(request_token.token):
             raise RevokedTokenError("Token has been revoked", login_type=self.login_type)
 
-        return self.verify_token(
+        payload = self.verify_token(
             request_token,
             verify_type=verify_type,
             verify_fresh=verify_fresh,
             verify_csrf=verify_csrf,
         )
+        await self._verify_session(payload)
+        return payload
 
     def verify_token(
         self,
@@ -757,7 +762,9 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
         request_token = RequestToken(token=token_str, csrf=None, type="access", location="query")
         if await self.is_token_in_blocklist(request_token.token):
             raise RevokedTokenError("Token has been revoked", login_type=self.login_type)
-        return self.verify_token(request_token, verify_type=True, verify_fresh=False, verify_csrf=False)
+        payload = self.verify_token(request_token, verify_type=True, verify_fresh=False, verify_csrf=False)
+        await self._verify_session(payload)
+        return payload
 
     def get_dependency(self, request: Request, response: Response) -> AuthXDependency[Any]:
         """FastAPI Dependency to return a AuthX sub-object within the route context.
@@ -1143,6 +1150,7 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
                 if payload.time_until_expiry < self.config.JWT_IMPLICIT_REFRESH_DELTATIME:
                     if await self.is_token_in_blocklist(token.token):
                         return response
+                    await self._verify_session(payload)
                     new_token = self.create_access_token(
                         uid=payload.sub, fresh=False, data=payload.extra_dict, scopes=payload.scopes
                     )
@@ -1186,8 +1194,35 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
 
         Args:
             store: An object implementing the ``SessionStoreProtocol``.
+
+        Note:
+            Revoking a session only stops its tokens when ``JWT_SESSION_TRACKING`` is enabled.
         """
         self._session_store = store
+        if not self.config.JWT_SESSION_TRACKING:
+            get_logger().warning("JWT_SESSION_TRACKING is disabled: tokens stay valid when their session is revoked")
+
+    async def _verify_session(self, payload: TokenPayload) -> None:
+        """Reject a token without an active session, if ``JWT_SESSION_TRACKING`` is enabled.
+
+        Raises:
+            BadConfigurationError: When no session store is set.
+            SessionRevoked: When the token has no session, or its session is revoked or belongs to another user.
+        """
+        if not self.config.JWT_SESSION_TRACKING:
+            return
+        if self._session_store is None:
+            raise BadConfigurationError(
+                "JWT_SESSION_TRACKING requires a session store, see set_session_store()", login_type=self.login_type
+            )
+        session_id = payload.extra_dict.get("session_id")
+        if not isinstance(session_id, str):
+            raise SessionRevoked("Token has no 'session_id' claim", login_type=self.login_type)
+        session = await self._session_store.get(session_id)
+        if session is None or not session.is_active or session.uid != payload.sub:
+            raise SessionRevoked("Session has been revoked", login_type=self.login_type)
+        if self.config.JWT_SESSION_UPDATE_LAST_ACTIVE:
+            await self._session_store.update(session_id, last_active=get_now())
 
     async def create_session(
         self,

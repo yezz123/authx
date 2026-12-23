@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from starlette.datastructures import URL
 
 from authx import AuthX, AuthXConfig
+from authx._internal._session import InMemorySessionStore
 
 
 @pytest.fixture
@@ -279,3 +280,15 @@ def test_implicit_refresh_does_not_undo_a_logout_or_login():
     ]
     assert len(cookies) == 1
     assert auth._decode_token(cookies[0].split(";")[0].split("=", 1)[1]).sub == "new-user"
+
+
+async def test_implicit_refresh_ignores_a_revoked_session():
+    auth, app = make_refreshing_app(JWT_SESSION_TRACKING=True)
+    auth.set_session_store(InMemorySessionStore())
+    session = await auth.create_session(uid="someone")
+    token = auth.create_access_token("someone", data={"session_id": session.session_id})
+
+    assert client_with(auth, app, token).get("/protected").headers.get("set-cookie")
+
+    await auth.revoke_session(session.session_id)
+    assert "set-cookie" not in client_with(auth, app, token).get("/protected").headers
