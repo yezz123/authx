@@ -1125,6 +1125,11 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
         """
         response = await call_next(request)
 
+        # The route has the last word: after a login or a logout, a refresh would bring the old token back.
+        access_cookie = f"{self.config.JWT_ACCESS_COOKIE_NAME}="
+        if any(cookie.startswith(access_cookie) for cookie in response.headers.getlist("set-cookie")):
+            return response
+
         if self.config.has_location("cookies") and self._implicit_refresh_enabled_for_request(request):
             with contextlib.suppress(AuthXException):
                 # Refresh mechanism

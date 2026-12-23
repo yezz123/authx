@@ -253,3 +253,29 @@ def test_implicit_refresh_keeps_custom_claims_and_scopes():
     payload = auth._decode_token(response.cookies[auth.config.JWT_ACCESS_COOKIE_NAME])
     assert payload.extra_dict == {"account_status": "suspended"}
     assert payload.scopes == ["read"]
+
+
+def test_implicit_refresh_does_not_undo_a_logout_or_login():
+    auth, app = make_refreshing_app()
+    name = auth.config.JWT_ACCESS_COOKIE_NAME
+
+    @app.post("/logout")
+    def logout(response: Response):
+        auth.unset_access_cookies(response)
+
+    @app.post("/login")
+    def login(response: Response):
+        auth.set_access_cookies(auth.create_access_token("new-user"), response)
+
+    old = auth.create_access_token("old-user")
+
+    client = client_with(auth, app, old)
+    cookies = [c for c in client.post("/logout").headers.get_list("set-cookie") if c.startswith(name)]
+    assert len(cookies) == 1
+    assert cookies[0].startswith(f'{name}=""')
+
+    cookies = [
+        c for c in client_with(auth, app, old).post("/login").headers.get_list("set-cookie") if c.startswith(name)
+    ]
+    assert len(cookies) == 1
+    assert auth._decode_token(cookies[0].split(";")[0].split("=", 1)[1]).sub == "new-user"
