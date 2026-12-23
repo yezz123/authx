@@ -30,6 +30,7 @@
 
 ### Internal
 
+* :white_check_mark: Stop using deprecated calls in the tests. PR [#920](https://github.com/yezz123/authx/pull/920) by [@yezz123](https://github.com/yezz123).
 * :construction_worker: Start the release notes from a push to main. PR [#916](https://github.com/yezz123/authx/pull/916) by [@yezz123](https://github.com/yezz123).
 
 ## 1.7.1
