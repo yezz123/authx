@@ -254,7 +254,10 @@ class AuthManager(_ErrorHandler):
         for registered_type, auth in self._auth_by_type.items():
             if registered_type == expected_login_type:
                 continue
-            payload = self._try_verify_with_auth(auth, request_token)
+            try:
+                payload = self._try_verify_with_auth(auth, request_token)
+            except LoginTypeMismatchError as e:
+                return e.actual_type
             if payload is not None:
                 return self._payload_login_type(payload)
         return None

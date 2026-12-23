@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
-from authx import AuthX, AuthXConfig
+from authx import AuthX, AuthXConfig, TokenPayload
 
 # Create a FastAPI app
 app = FastAPI(title="AuthX Token Blocklist Example")
@@ -38,15 +38,15 @@ TOKEN_BLOCKLIST: set[str] = set()
 
 
 # Custom callback for checking if a token is in the blocklist
-def token_blocklist_check(jti: str) -> bool:
+def token_blocklist_check(token: str) -> bool:
     """Check if a token is in the blocklist.
     Returns True if the token is blocklisted (revoked).
     """
-    return jti in TOKEN_BLOCKLIST
+    return token in TOKEN_BLOCKLIST
 
 
 # Register the blocklist callback
-auth.token_blocklist_callback = token_blocklist_check
+auth.set_token_blocklist(token_blocklist_check)
 
 
 @app.post("/login")
@@ -69,10 +69,10 @@ async def logout(request: Request):
         # Get the token from the request
         token = await auth.get_access_token_from_request(request)
         # Verify the token
-        payload = auth.verify_token(token)
+        auth.verify_token(token)
 
-        # Add the token's JTI (JWT ID) to the blocklist
-        TOKEN_BLOCKLIST.add(payload.jti)
+        # Add the token to the blocklist
+        TOKEN_BLOCKLIST.add(token.token)
 
         return {"message": "Successfully logged out"}
     except Exception as e:
@@ -87,29 +87,16 @@ def get_blocklist():
 
 
 @app.get("/protected")
-async def protected_route(request: Request):
-    """Protected route that requires a valid access token."""
-    try:
-        # Get the token from the request
-        token = await auth.get_access_token_from_request(request)
-        # Verify the token (this will also check if it's blocklisted)
-        payload = auth.verify_token(token)
-        if payload.jti in list(TOKEN_BLOCKLIST):
-            raise HTTPException(status_code=401, detail="token blocklisted")
+async def protected_route(payload: TokenPayload = auth.ACCESS_REQUIRED):
+    """Protected route that requires a valid access token, which is not in the blocklist."""
+    username = payload.sub
 
-        # Get the username from the token subject
-        username = payload.sub
-
-        # Return user information
-        return {
-            "message": "You have access to this protected resource",
-            "username": username,
-            "email": USERS.get(username, {}).get("email"),
-            "token_jti": payload.jti,
-        }
-    except Exception as e:
-        print(f"Authentication error: {str(e)}")
-        raise HTTPException(status_code=401, detail=str(e)) from e
+    return {
+        "message": "You have access to this protected resource",
+        "username": username,
+        "email": USERS.get(username, {}).get("email"),
+        "token_jti": payload.jti,
+    }
 
 
 @app.get("/")

@@ -263,3 +263,48 @@ def test_add_policy_rule_and_evaluator_delegate_to_policy_engine():
     manager.add_policy_evaluator(evaluator)
 
     assert manager.policy_engine.rules == [rule]
+
+
+def test_instances_with_the_same_key_reject_each_others_tokens():
+    config = AuthXConfig(JWT_SECRET_KEY="shared", JWT_TOKEN_LOCATION=["headers"])
+    user, admin, plain = (
+        AuthX(config=config, login_type="user"),
+        AuthX(config=config, login_type="admin"),
+        AuthX(config),
+    )
+    app = FastAPI()
+    admin.handle_errors(app)
+
+    @app.get("/admin", dependencies=[Depends(admin.access_token_required)])
+    def route():
+        return "ok"
+
+    client = TestClient(app)
+    for auth, actual_type in ((user, "user"), (plain, None)):
+        response = client.get("/admin", headers={"Authorization": f"Bearer {auth.create_access_token('someone')}"})
+        assert response.status_code == 401
+        assert response.json()["error_type"] == "LoginTypeMismatchError"
+        assert response.json()["actual_type"] == actual_type
+
+    token = admin.create_access_token("someone")
+    assert client.get("/admin", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+
+
+def test_manager_names_the_login_type_of_a_token_with_another_key():
+    manager = AuthManager()
+    for login_type, key in (("admin", "admin-key"), ("staff", "shared")):
+        manager.register(
+            AuthX(config=AuthXConfig(JWT_SECRET_KEY=key, JWT_TOKEN_LOCATION=["headers"]), login_type=login_type)
+        )
+    user = AuthX(config=AuthXConfig(JWT_SECRET_KEY="shared", JWT_TOKEN_LOCATION=["headers"]), login_type="user")
+    app = FastAPI()
+    manager.handle_errors(app)
+
+    @app.get("/admin", dependencies=[Depends(manager.access_token_required("admin"))])
+    def route():
+        return "ok"
+
+    token = user.create_access_token("someone")
+    response = TestClient(app).get("/admin", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 401
+    assert response.json()["actual_type"] == "user"

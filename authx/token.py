@@ -54,11 +54,10 @@ def create_token(
     now = get_now()
 
     # Filter additional data to remove JWT claims
-    additional_claims = {}
-    if additional_data is not None:
-        if not ignore_errors and set(additional_data.keys()).intersection(RESERVED_CLAIMS):
-            raise ValueError(f"{RESERVED_CLAIMS} are forbidden in additional claims")
-        additional_claims = {k: v for k, v in additional_data.items() if k not in RESERVED_CLAIMS}
+    additional_claims = (additional_data or {}) | (data or {})
+    if not ignore_errors and RESERVED_CLAIMS.intersection(additional_claims):
+        raise ValueError(f"{RESERVED_CLAIMS} are forbidden in additional claims")
+    additional_claims = {k: v for k, v in additional_claims.items() if k not in RESERVED_CLAIMS}
 
     jwt_claims: dict[str, Union[str, bool, float, int, Sequence[str]]] = {
         "sub": uid,
@@ -99,9 +98,6 @@ def create_token(
         jwt_claims["nbf"] = (now + not_before).timestamp()
     elif isinstance(not_before, (int, float)):
         jwt_claims["nbf"] = not_before
-
-    if data:
-        jwt_claims.update(data)
 
     payload = additional_claims | jwt_claims
 

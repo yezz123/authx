@@ -46,7 +46,7 @@ def admin_dashboard():
     return {"message": "Welcome Admin"}
 ```
 
-Tokens created by a managed `AuthX` instance include a `login_type` claim automatically. A token from another registered login type is rejected with `LoginTypeMismatchError`.
+Tokens created by a managed `AuthX` instance include a `login_type` claim automatically. A token from another login type is rejected with `LoginTypeMismatchError`. This also applies when you use an `AuthX` instance with a `login_type` without a manager.
 
 ## Policy Rules
 
