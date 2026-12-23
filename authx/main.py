@@ -29,6 +29,7 @@ from authx.exceptions import (
     BadConfigurationError,
     InsufficientScopeError,
     JWTDecodeError,
+    LoginTypeMismatchError,
     MissingTokenError,
     RevokedTokenError,
     SessionRevoked,
@@ -86,7 +87,7 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
         Args:
             config (AuthXConfig, optional): Configuration instance to use. Defaults to AuthXConfig().
             model (Optional[T], optional): Model type hint. Defaults to dict[str, Any].
-            login_type (Optional[str], optional): Explicit login type for manager-based auth contexts.
+            login_type (Optional[str], optional): Name of this auth context. Tokens of another login type are rejected.
         """
         self.model: Union[T, dict[str, Any]] = model if model is not None else {}
         super().__init__(model=model)
@@ -442,7 +443,7 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
         """
         try:
             try:
-                return token.verify(
+                payload = token.verify(
                     key=self.config.public_key,
                     algorithms=[self.config.JWT_ALGORITHM],
                     verify_fresh=verify_fresh,
@@ -455,7 +456,7 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
                 previous_key = self.config.previous_public_key
                 if previous_key is None:
                     raise
-                return token.verify(
+                payload = token.verify(
                     key=previous_key,
                     algorithms=[self.config.JWT_ALGORITHM],
                     verify_fresh=verify_fresh,
@@ -464,6 +465,10 @@ class AuthX(_CallbackHandler[T], _ErrorHandler):
                     audience=self.config.JWT_DECODE_AUDIENCE,
                     issuer=self.config.JWT_DECODE_ISSUER,
                 )
+            # Instances may share a key, so the signature alone does not tell who issued the token.
+            if self.login_type is not None and payload.login_type != self.login_type:
+                raise LoginTypeMismatchError(expected_type=self.login_type, actual_type=payload.login_type)
+            return payload
         except AuthXException as e:
             if e.login_type is None:
                 e.login_type = self.login_type
