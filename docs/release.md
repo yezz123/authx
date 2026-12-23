@@ -2,10 +2,13 @@
 
 ## 1.8.0
 
-This release fixes a security problem. Please update, and use Starlette 1.0.1 or newer.
+This release fixes several security problems. Please update, and use Starlette 1.0.1 or newer.
 
 ### Breaking Changes
 
+* 🔒 With `JWT_SESSION_TRACKING=True`, every access and refresh token needs a `session_id` claim, and a session store must be set. Before, this setting did nothing. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 An `AuthX` instance with a `login_type` rejects tokens of another login type, and tokens without one. If you set a `login_type` after you issued tokens, those users have to log in again. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 `TokenPayload.extra_dict` contains the custom claims. Before, it was always empty. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
 * ⬆️ Require Python 3.10 or newer, and update Starlette to 1.0.1 or newer in the lockfiles. No fixed Starlette supports Python 3.9. PR [#914](https://github.com/yezz123/authx/pull/914) by [@yezz123](https://github.com/yezz123).
 * ➖ Remove `pytz` from the dependencies, and use `datetime.timezone` instead. If your app uses `pytz` itself, add it to your own dependencies. PR [#917](https://github.com/yezz123/authx/pull/917) by [@yezz123](https://github.com/yezz123).
 
@@ -13,8 +16,13 @@ This release fixes a security problem. Please update, and use Starlette 1.0.1 or
 
 * ✨ Support Python 3.15. PR [#919](https://github.com/yezz123/authx/pull/919) by [@yezz123](https://github.com/yezz123).
 
-### Fixes
+### Security Fixes
 
+* 🔒 Do not refresh a revoked token, and do not undo a login or logout with an implicit refresh ([GHSA-rwhm-f8gh-m6wm](https://github.com/yezz123/authx/security/advisories/GHSA-rwhm-f8gh-m6wm)). A refresh now also keeps custom claims and scopes. Thanks to [@SuzumiyaHaruhi719](https://github.com/SuzumiyaHaruhi719) and [@HotWater-015](https://github.com/HotWater-015). PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Reject the tokens of a revoked session, if `JWT_SESSION_TRACKING` is enabled ([GHSA-f82p-jv78-77c2](https://github.com/yezz123/authx/security/advisories/GHSA-f82p-jv78-77c2)). Thanks to [@o3oC4T](https://github.com/o3oC4T). PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Show custom claims to policy rules, so that deny rules match ([GHSA-g57r-jrjv-xc5j](https://github.com/yezz123/authx/security/advisories/GHSA-g57r-jrjv-xc5j)). Thanks to [@o3oC4T](https://github.com/o3oC4T). PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Reject tokens of another login type, also without `AuthManager` ([GHSA-mhcj-v44x-9gfg](https://github.com/yezz123/authx/security/advisories/GHSA-mhcj-v44x-9gfg)). Thanks to [@qw3rtyou](https://github.com/qw3rtyou). PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
+* 🔒 Ignore reserved claims, such as `sub` and `exp`, in the `data` of `create_token`. PR [#921](https://github.com/yezz123/authx/pull/921) by [@yezz123](https://github.com/yezz123).
 * 🔒 Read the request path from the scope, not from the `Host` header. With Starlette before 1.0.1 ([CVE-2026-48710](https://nvd.nist.gov/vuln/detail/CVE-2026-48710)), a client could change the path that policy rules and the implicit refresh see. PR [#913](https://github.com/yezz123/authx/pull/913) by [@yezz123](https://github.com/yezz123).
 
 ### Upgrades
