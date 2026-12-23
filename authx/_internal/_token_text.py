@@ -58,7 +58,9 @@ def get_twin_token(token: str, algorithm: str) -> Optional[str]:
         raw = _decode(signature)
     except ValueError:
         return None  # not a token, so verifying it fails
+    if len(raw) != 2 * size:
+        return None
     s = int.from_bytes(raw[size:], "big")
-    if len(raw) != 2 * size or not 0 < s < order:
+    if not 0 < s < order:
         return None
     return f"{signed}.{_encode(raw[:size] + (order - s).to_bytes(size, 'big'))}"
