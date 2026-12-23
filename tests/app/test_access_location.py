@@ -20,9 +20,9 @@ def test_access_location_query(api, access_token: str, config: AuthXConfig):
 
 
 def test_access_location_cookies(api, access_token: str, access_csrf_token: str, config: AuthXConfig):
+    api.cookies.update({config.JWT_ACCESS_COOKIE_NAME: access_token})
     response = api.post(
         "/read/access",
-        cookies={config.JWT_ACCESS_COOKIE_NAME: access_token},
         headers={config.JWT_ACCESS_CSRF_HEADER_NAME: access_csrf_token},
     )
     assert response.json()["location"] == "cookies"
@@ -30,9 +30,9 @@ def test_access_location_cookies(api, access_token: str, access_csrf_token: str,
 
 
 def test_access_location_cookies_no_csrf(api, access_token: str, config: AuthXConfig):
+    api.cookies.update({config.JWT_ACCESS_COOKIE_NAME: access_token})
     response = api.post(
         "/read/access",
-        cookies={config.JWT_ACCESS_COOKIE_NAME: access_token},
     )
     assert response.json() is None
 
@@ -42,9 +42,9 @@ def test_access_location_cookies_disabled_csrf(no_csrf_api, config: AuthXConfig)
 
     access_token = response.json()["token"]
 
+    no_csrf_api.cookies.update({config.JWT_ACCESS_COOKIE_NAME: access_token})
     response = no_csrf_api.post(
         "/read/access",
-        cookies={config.JWT_ACCESS_COOKIE_NAME: access_token},
     )
     assert response.json()["location"] == "cookies"
     assert response.json()["type"] == "access"

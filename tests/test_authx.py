@@ -1,5 +1,3 @@
-import json
-
 import pytest
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -302,7 +300,7 @@ def test_create_refresh_token_with_custom_data(authx):
     custom_data = {"role": "admin"}
     token = authx.create_access_token(uid="test_user", data=custom_data)
     payload = authx._decode_token(token, verify=False)
-    payload_dict = json.loads(payload.json())
+    payload_dict = payload.model_dump()
     assert payload_dict.get("role") == "admin"
 
 

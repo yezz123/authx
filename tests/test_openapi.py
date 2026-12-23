@@ -128,7 +128,7 @@ def test_openapi_security_dependency_does_not_require_authorization_header_for_c
         return {"sub": payload.sub}
 
     token = auth.create_access_token(uid="alice")
-    response = TestClient(app).get("/protected", cookies={config.JWT_ACCESS_COOKIE_NAME: token})
+    response = TestClient(app, cookies={config.JWT_ACCESS_COOKIE_NAME: token}).get("/protected")
 
     assert response.status_code == 200
     assert response.json() == {"sub": "alice"}
