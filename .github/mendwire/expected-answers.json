@@ -1,0 +1,339 @@
+{
+  "findings": [
+    {
+      "vulnerability": "CVE-2026-48710",
+      "ecosystem": "PyPI",
+      "package": "starlette",
+      "versions": [
+        "0.49.1",
+        "0.49.3"
+      ],
+      "answer": "affected",
+      "reach": "easy",
+      "reason": "Starlette before 1.0.1 builds request.url from an unchecked Host header, so request.url.path can differ from the path that was routed. authx copies request.url.path into the policy environment and compares it with the implicit-refresh route lists.",
+      "proof": [
+        {
+          "file": "authx/policy.py",
+          "line": 255,
+          "text": "values[\"path\"] = request.url.path"
+        },
+        {
+          "file": "authx/main.py",
+          "line": 1085,
+          "text": "if request.url.components.path in self.config.JWT_IMPLICIT_REFRESH_ROUTE_EXCLUDE:"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-102269",
+      "ecosystem": "PyPI",
+      "package": "pyjwt",
+      "versions": [
+        "2.13.0"
+      ],
+      "answer": "affected",
+      "reach": "easy",
+      "reason": "PyJWT accepts extra characters in the signature part, so one token can be written in many ways with the same claims. authx looks up the raw token text in the blocklist before it verifies the token, and its documentation stores the raw token at logout, so a logged-out token works again when it is written differently.",
+      "proof": [
+        {
+          "file": "authx/main.py",
+          "line": 407,
+          "text": "if await self.is_token_in_blocklist(request_token.token):"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-34180",
+      "ecosystem": "PyPI",
+      "package": "cryptography",
+      "versions": [
+        "46.0.7",
+        "47.0.0"
+      ],
+      "answer": "not sure",
+      "reach": "unknown",
+      "reason": "The advisory only says that the OpenSSL inside older cryptography wheels has a flaw, not which part. authx uses cryptography through PyJWT to check RSA, EC and EdDSA signatures when such an algorithm is configured; whether that reaches the flaw depends on the OpenSSL issue."
+    },
+    {
+      "vulnerability": "CVE-2026-102268",
+      "ecosystem": "PyPI",
+      "package": "pyjwt",
+      "versions": [
+        "2.13.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "The bypass needs a verifier that allows an HMAC algorithm and an asymmetric one together. authx always decodes with exactly one algorithm, the configured JWT_ALGORITHM, so a public key is never tried as an HMAC secret.",
+      "proof": [
+        {
+          "file": "authx/main.py",
+          "line": 205,
+          "text": "algorithms=[self.config.JWT_ALGORITHM],"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-102267",
+      "ecosystem": "PyPI",
+      "package": "pyjwt",
+      "versions": [
+        "2.13.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only PyJWKClient, which downloads keys from a URL, follows redirects. authx never downloads keys; it takes them from its configuration.",
+      "proof": [
+        {
+          "search": "PyJWKClient"
+        }
+      ]
+    },
+    {
+      "vulnerability": "GHSA-pxh4-856f-4h89",
+      "ecosystem": "PyPI",
+      "package": "pyjwt",
+      "versions": [
+        "2.13.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "The empty key gets through only when keys are built from a JWK with PyJWK or PyJWKClient. authx passes its configured key straight to jwt.decode and never builds a JWK.",
+      "proof": [
+        {
+          "search": "PyJWK"
+        },
+        {
+          "file": "authx/main.py",
+          "line": 204,
+          "text": "key=self.config.public_key,"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-103001",
+      "ecosystem": "PyPI",
+      "package": "pyjwt",
+      "versions": [
+        "2.13.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "PyJWT changes an options dict that the caller passes in, which matters only when the same dict is used again. authx writes a new dict on every call to jwt.decode.",
+      "proof": [
+        {
+          "file": "authx/token.py",
+          "line": 144,
+          "text": "options={\"verify_signature\": verify},"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-102270",
+      "ecosystem": "PyPI",
+      "package": "pyjwt",
+      "versions": [
+        "2.13.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "The slow pattern in is_pem_format runs on the key, so an attacker would have to supply the key. authx only uses keys from its own configuration.",
+      "proof": [
+        {
+          "search": "is_pem_format"
+        },
+        {
+          "file": "authx/main.py",
+          "line": 204,
+          "text": "key=self.config.public_key,"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-48818",
+      "ecosystem": "PyPI",
+      "package": "starlette",
+      "versions": [
+        "0.49.1",
+        "0.49.3"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "The flaw is in StaticFiles on Windows. authx and its examples serve no static files.",
+      "proof": [
+        {
+          "search": "StaticFiles"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-152758",
+      "ecosystem": "PyPI",
+      "package": "starlette",
+      "versions": [
+        "0.49.1",
+        "0.49.3",
+        "1.3.1"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only StaticFiles on Windows serves the hidden data streams. authx and its examples serve no static files.",
+      "proof": [
+        {
+          "search": "StaticFiles"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-48817",
+      "ecosystem": "PyPI",
+      "package": "starlette",
+      "versions": [
+        "0.49.1",
+        "0.49.3"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only class-based HTTPEndpoint views look up the request method with getattr. authx and its examples use plain function routes.",
+      "proof": [
+        {
+          "search": "HTTPEndpoint"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-54282",
+      "ecosystem": "PyPI",
+      "package": "starlette",
+      "versions": [
+        "0.49.1",
+        "0.49.3"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only code that reads request.url.hostname or request.url.netloc can be misled. authx reads the path of request.url, never its host.",
+      "proof": [
+        {
+          "search": "url.hostname"
+        },
+        {
+          "search": "netloc"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-69247",
+      "ecosystem": "PyPI",
+      "package": "cryptography",
+      "versions": [
+        "46.0.7",
+        "47.0.0",
+        "49.0.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only the decryption of PKCS#7 EnvelopedData messages is affected. authx only signs and checks tokens, and PyJWT does not decrypt PKCS#7 messages.",
+      "proof": [
+        {
+          "search": "pkcs7"
+        },
+        {
+          "search": "EnvelopedData"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-28684",
+      "ecosystem": "PyPI",
+      "package": "python-dotenv",
+      "versions": [
+        "1.0.1",
+        "1.2.1"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only set_key() follows the symlink when it rewrites a file. authx does not use python-dotenv itself, and pydantic-settings and uvicorn only read .env files.",
+      "proof": [
+        {
+          "search": "set_key"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-63349",
+      "ecosystem": "PyPI",
+      "package": "anyio",
+      "versions": [
+        "4.14.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only run_process() and open_process() ignore extra_groups. authx starts no processes, and Starlette, FastAPI and uvicorn do not start any through AnyIO.",
+      "proof": [
+        {
+          "search": "run_process"
+        },
+        {
+          "search": "open_process"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-63374",
+      "ecosystem": "PyPI",
+      "package": "anyio",
+      "versions": [
+        "4.12.1",
+        "4.14.0",
+        "4.8.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only outgoing TLS connections made with connect_tcp() or TLSStream are affected. authx opens no outgoing connections, and Starlette, FastAPI and uvicorn do not use AnyIO for TLS.",
+      "proof": [
+        {
+          "search": "TLSStream"
+        },
+        {
+          "search": "connect_tcp"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-64847",
+      "ecosystem": "PyPI",
+      "package": "anyio",
+      "versions": [
+        "4.12.1",
+        "4.14.0",
+        "4.8.0"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only AnyIO's process-pool workers can block. authx never runs work in a process pool, and Starlette, FastAPI and uvicorn only use AnyIO's thread pool.",
+      "proof": [
+        {
+          "search": "to_process"
+        },
+        {
+          "search": "process-pool"
+        }
+      ]
+    },
+    {
+      "vulnerability": "CVE-2026-45409",
+      "ecosystem": "PyPI",
+      "package": "idna",
+      "versions": [
+        "3.10"
+      ],
+      "answer": "not affected",
+      "reach": "unknown",
+      "reason": "Only idna.encode() is slow on crafted input. authx never calls idna; AnyIO calls it only for host names it connects to, and nothing in authx or its web stack opens outgoing connections.",
+      "proof": [
+        {
+          "search": "idna.encode"
+        }
+      ]
+    }
+  ]
+}

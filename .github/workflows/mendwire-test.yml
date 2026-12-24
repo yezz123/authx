@@ -1,0 +1,55 @@
+# Tests Mendwire and an AI model on a real project: AuthX as it was before version
+# 1.8.0, with 18 known vulnerabilities. People wrote the right answers in
+# .github/mendwire/expected-answers.json. The run fails when an answer is wrong, and
+# counts "not sure" separately. All of this is public, so only add what is fixed in
+# AuthX.
+name: Test Mendwire
+
+on:
+  workflow_dispatch:
+    inputs:
+      mendwire:
+        description: Version, branch or commit of Mendwire
+        default: main
+      model:
+        description: AI model, such as claude-sonnet-5-6 (about $1) or claude-haiku-5-5 (about $0.05)
+        default: claude-sonnet-5-6
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: aea8fdce453e03356df7205c4c56a078dc124f46
+          path: project
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: yezz123/mendwire
+          ref: ${{ inputs.mendwire }}
+          path: mendwire
+          persist-credentials: false
+      - uses: ./mendwire/setup
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Claude Code, which runs the models from Anthropic
+        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
+      - name: Compare the answers of the AI with those of people
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LLM_GATEWAY_API_KEY: ${{ secrets.LLM_GATEWAY_API_KEY }}
+          MODEL: ${{ inputs.model }}
+        run: >-
+          mendwire triage project --config mendwire.yml --model "$MODEL" --max-cost 2
+          --expect .github/mendwire/expected-answers.json
