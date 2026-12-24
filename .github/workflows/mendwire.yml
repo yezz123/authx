@@ -70,7 +70,9 @@ jobs:
           package-manager-cache: false
       - name: Install Claude Code, which runs the models from Anthropic
         if: env.HAS_CLAUDE == 'true'
-        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
+          node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs" # the only script it needs
       - uses: yezz123/mendwire/setup@v0.2.0
         if: env.HAS_KEY == 'true'
       - name: Ask which vulnerabilities affect AuthX

@@ -43,7 +43,9 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Install Claude Code, which runs the models from Anthropic
-        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
+          node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs" # the only script it needs
       - name: Compare the answers of the AI with those of people
         env:
           GITHUB_TOKEN: ${{ github.token }}
