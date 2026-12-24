@@ -1,0 +1,9 @@
+# What Mendwire looks for in AuthX, and which AI model it asks. All options:
+# https://github.com/yezz123/mendwire/blob/main/docs/configuration.md
+version: 1
+
+fail_on: high
+
+triage:
+  model: claude-sonnet-5-6 # needs the secret ANTHROPIC_API_KEY
+  max_budget_usd: 1 # per run
