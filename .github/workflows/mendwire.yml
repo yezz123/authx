@@ -1,0 +1,97 @@
+# Looks for vulnerable packages twice a day. On Mondays, an AI model also reads the
+# code, to find out which of them affect AuthX.
+#
+# This repository is public, and so are the logs, summaries and files of its runs.
+# So the results only go to the Security tab, under Code scanning, which needs write
+# access to the repository.
+name: Mendwire
+
+on:
+  schedule:
+    - cron: "23 5,14 * * *"
+    - cron: "41 6 * * 1" # the AI; keep it in line with the conditions below
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.event.schedule != '41 6 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: mendwire-check # or an older result could replace a newer one
+    permissions:
+      contents: read
+      security-events: write # to upload the results
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: yezz123/mendwire/setup@6f4395bc0a8ec1ce20d2ecef9734070a84f128ba # v0.2.0
+      - name: Check the packages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          mendwire check --format sarif > "$RUNNER_TEMP/check.sarif" || code=$?
+          # 1 means that it found something. After any other error the report is
+          # incomplete, and GitHub would close the alerts that are missing in it.
+          [ "$code" -le 1 ]
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: ${{ runner.temp }}/check.sarif
+          category: mendwire
+
+  ask:
+    name: ask the AI
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 6 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency: mendwire-ask
+    permissions:
+      contents: read
+      security-events: write # to upload the results
+    env:
+      HAS_CLAUDE: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.LLM_GATEWAY_API_KEY != '' }}
+    steps:
+      - name: Look for the key
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Nobody was asked. Add the secret ANTHROPIC_API_KEY to turn this on."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_KEY == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.HAS_CLAUDE == 'true'
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Claude Code, which runs the models from Anthropic
+        if: env.HAS_CLAUDE == 'true'
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
+          node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs" # the only script it needs
+      - uses: yezz123/mendwire/setup@6f4395bc0a8ec1ce20d2ecef9734070a84f128ba # v0.2.0
+        if: env.HAS_KEY == 'true'
+      - name: Ask which vulnerabilities affect AuthX
+        if: env.HAS_KEY == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LLM_GATEWAY_API_KEY: ${{ secrets.LLM_GATEWAY_API_KEY }}
+        run: |
+          # These answers are about an old version. The AI must not copy them, and
+          # must not find the names in them when it searches the code.
+          rm .github/mendwire/expected-answers.json
+          mendwire triage --format json > "$RUNNER_TEMP/answers.json"
+          if ! jq --exit-status '.waiting == 0' "$RUNNER_TEMP/answers.json" > /dev/null; then
+            echo "::error::The cost limit in mendwire.yml was too low for all questions, so the alerts stay as they were."
+            exit 1
+          fi
+          jq --from-file .github/mendwire/answers-to-sarif.jq "$RUNNER_TEMP/answers.json" > "$RUNNER_TEMP/ai.sarif"
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: env.HAS_KEY == 'true'
+        with:
+          sarif_file: ${{ runner.temp }}/ai.sarif
+          category: mendwire-ai
