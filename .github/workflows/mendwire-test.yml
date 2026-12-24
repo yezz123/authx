@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       mendwire:
-        description: Version, branch or commit of Mendwire
+        description: Version of Mendwire, or a commit in its main branch
         default: main
       model:
         description: AI model, such as claude-sonnet-5-6 (about $1) or claude-haiku-5-5 (about $0.05)
@@ -36,7 +36,12 @@ jobs:
           repository: yezz123/mendwire
           ref: ${{ inputs.mendwire }}
           path: mendwire
+          fetch-depth: 0
           persist-credentials: false
+      # GitHub also finds the commits of forks and open pull requests under this
+      # name. Their code must not get the keys below.
+      - name: Take only what is merged into Mendwire
+        run: git -C mendwire merge-base --is-ancestor HEAD origin/main
       - uses: ./mendwire/setup
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
