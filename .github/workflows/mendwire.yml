@@ -14,14 +14,12 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: mendwire-${{ github.event.schedule }}
-
 jobs:
   check:
     if: github.event.schedule != '41 6 * * 1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency: mendwire-check # or an older result could replace a newer one
     permissions:
       contents: read
       security-events: write # to upload the results
@@ -29,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: yezz123/mendwire/setup@v0.2.0
+      - uses: yezz123/mendwire/setup@6f4395bc0a8ec1ce20d2ecef9734070a84f128ba # v0.2.0
       - name: Check the packages
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -49,6 +47,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 6 * * 1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency: mendwire-ask
     permissions:
       contents: read
       security-events: write # to upload the results
@@ -73,7 +72,7 @@ jobs:
         run: |
           npm install --global --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
           node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs" # the only script it needs
-      - uses: yezz123/mendwire/setup@v0.2.0
+      - uses: yezz123/mendwire/setup@6f4395bc0a8ec1ce20d2ecef9734070a84f128ba # v0.2.0
         if: env.HAS_KEY == 'true'
       - name: Ask which vulnerabilities affect AuthX
         if: env.HAS_KEY == 'true'
