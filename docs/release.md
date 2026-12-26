@@ -2,6 +2,10 @@
 
 * 🔒 Keep a revoked token revoked when its signature is rewritten. PR [#924](https://github.com/yezz123/authx/pull/924) by [@yezz123](https://github.com/yezz123).
 
+### Internal
+
+* :construction_worker: Check AuthX with Mendwire, and test Mendwire with AuthX. PR [#925](https://github.com/yezz123/authx/pull/925) by [@yezz123](https://github.com/yezz123).
+
 ## 1.8.1
 
 This release fixes a security problem in the token blocklist. Please update if you use `set_token_blocklist`. The tokens you stored can stay as they are.
