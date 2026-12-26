@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: yezz123/mendwire/setup@6f4395bc0a8ec1ce20d2ecef9734070a84f128ba # v0.2.0
+      - uses: yezz123/mendwire/setup@c3dc3646efeead1580d65e0aa783ee6c801ee0a9 # v0.3.0
       - name: Check the packages
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -72,7 +72,7 @@ jobs:
         run: |
           npm install --global --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
           node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs" # the only script it needs
-      - uses: yezz123/mendwire/setup@6f4395bc0a8ec1ce20d2ecef9734070a84f128ba # v0.2.0
+      - uses: yezz123/mendwire/setup@c3dc3646efeead1580d65e0aa783ee6c801ee0a9 # v0.3.0
         if: env.HAS_KEY == 'true'
       - name: Ask which vulnerabilities affect AuthX
         if: env.HAS_KEY == 'true'
