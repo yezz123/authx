@@ -27,7 +27,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: yezz123/mendwire/setup@b5b66372c64b4504c58938c16e27c67bbacd6456 # v0.4.0
+      - uses: yezz123/mendwire/setup@40955e7cd0f32bd3e6b30f1ffebdd7e178f37b4b # v0.5.0
+        with:
+          team: "false" # the program for its agents, which a check does not need
       - name: Check the packages
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -72,8 +74,10 @@ jobs:
         run: |
           npm install --global --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code@2.1.356
           node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs" # the only script it needs
-      - uses: yezz123/mendwire/setup@b5b66372c64b4504c58938c16e27c67bbacd6456 # v0.4.0
+      - uses: yezz123/mendwire/setup@40955e7cd0f32bd3e6b30f1ffebdd7e178f37b4b # v0.5.0
         if: env.HAS_KEY == 'true'
+        with:
+          team: "false" # only a team of agents, or the new agent, needs that program
       - name: Ask which vulnerabilities affect AuthX
         if: env.HAS_KEY == 'true'
         env:
