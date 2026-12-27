@@ -1,5 +1,6 @@
 ## Latest Changes
 
+* :arrow_up: Update Mendwire to 0.4.0. PR [#927](https://github.com/yezz123/authx/pull/927) by [@yezz123](https://github.com/yezz123).
 * :arrow_up: Update urllib3 to 2.8.1. PR [#926](https://github.com/yezz123/authx/pull/926) by [@yezz123](https://github.com/yezz123).
 * 🔒 Keep a revoked token revoked when its signature is rewritten. PR [#924](https://github.com/yezz123/authx/pull/924) by [@yezz123](https://github.com/yezz123).
 
