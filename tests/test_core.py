@@ -113,6 +113,21 @@ async def test_get_token_from_query(config: AuthXConfig, request_query: dict[str
 
 
 @pytest.mark.asyncio
+async def test_get_token_from_query_refresh(config: AuthXConfig, request_query: dict[str, str]):
+    req = Request(
+        scope={
+            "type": "http",
+            "query_string": request_query,
+        }
+    )
+
+    request_token = await _get_token_from_query(request=req, config=config, refresh=True)
+    assert request_token.type == "refresh"
+    assert request_token.location == "query"
+    assert request_token.token == "TOKEN"
+
+
+@pytest.mark.asyncio
 async def test_get_token_from_query_with_exception(config: AuthXConfig):
     req = Request(
         scope={
@@ -427,7 +442,7 @@ async def test_get_token_from_request_with_locations(http_request: Request, conf
         request=http_request, config=config, locations=["query"], refresh=True
     )
     assert request_token is not None
-    assert request_token.type == "access"
+    assert request_token.type == "refresh"
     assert request_token.location == "query"
     assert request_token.csrf is None
     assert request_token.token == "TOKEN"

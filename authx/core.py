@@ -99,7 +99,7 @@ async def _get_token_from_query(
     if query_token is None:
         raise MissingTokenError(f"Missing '{config.JWT_QUERY_STRING_NAME}' in query parameters")
 
-    return RequestToken(token=query_token, location="query")
+    return RequestToken(token=query_token, type=("refresh" if refresh else "access"), location="query")
 
 
 async def _get_token_from_json(

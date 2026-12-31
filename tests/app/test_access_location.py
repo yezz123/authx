@@ -48,3 +48,9 @@ def test_access_location_cookies_disabled_csrf(no_csrf_api, config: AuthXConfig)
     )
     assert response.json()["location"] == "cookies"
     assert response.json()["type"] == "access"
+
+
+def test_refresh_location_query(api, refresh_token: str, config: AuthXConfig):
+    response = api.get("/refresh_token/query", params={config.JWT_QUERY_STRING_NAME: refresh_token})
+    assert response.status_code == 200
+    assert response.json() == {"message": "Refresh Token Query"}
